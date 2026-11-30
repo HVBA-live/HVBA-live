@@ -14,6 +14,16 @@ builder.Services.AddHttpClient<KeycloakPasswordResetService>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<KeycloakPasswordResetService>());
 
 builder.Services.AddSingleton<CaseDataStore>();
+
+builder.Services.AddHttpClient<IJusticeScheduleService, JusticeScheduleService>(client =>
+{
+    client.BaseAddress = new Uri("https://dossier.just.fgov.be/");
+    client.DefaultRequestHeaders.Add("User-Agent", "Mozilla/5.0 (HVBA-Live)");
+    client.DefaultRequestHeaders.Add("X-Requested-With", "XMLHttpRequest");
+    client.DefaultRequestHeaders.Add("Referer", "https://dossier.just.fgov.be/cgi-dossier/dossier.pl?lg=nl");
+});
+builder.Services.AddHostedService<JusticeImportService>();
+
 builder.Services.AddScoped<CsvImportService>();
 var allowedOrigins = new[]
 {
