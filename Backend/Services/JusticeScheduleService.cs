@@ -18,16 +18,17 @@ namespace HVBA.Backend.Services
         public async Task<List<CaseDto>> GetCasesForDateAsync(DateTime date)
         {
             var cases = new List<CaseDto>();
-            var dateText = date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture); // 30/11/2026
+            var dateText = date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture); // voor de url
+            var isoDate = date.ToString("yy-MM-dd", CultureInfo.InvariantCulture); // voor de CaseDto: 2026-11-30
 
-            await AddCasesFromGriffieAsync(cases, dateText, "Burgerlijk", "010000", 75, 1);
+            await AddCasesFromGriffieAsync(cases, dateText, isoDate, "Burgerlijk", "010000", 75, 1);
 
-            await AddCasesFromGriffieAsync(cases, dateText, "Correctioneel", "020100", 76, 3);
+            await AddCasesFromGriffieAsync(cases, dateText, isoDate, "Correctioneel", "020100", 76, 3);
 
             return cases;
         }
 
-        private async Task AddCasesFromGriffieAsync(List<CaseDto> cases, string dateText, string griffieName, string annexe, int type, int dateCell)
+        private async Task AddCasesFromGriffieAsync(List<CaseDto> cases, string dateText, string isoDate, string griffieName, string annexe, int type, int dateCell)
         {
             try
             {
@@ -52,7 +53,7 @@ namespace HVBA.Backend.Services
                         {
                             Id = cases.Count + 1,
                             CaseNumber = cells[0].Replace(" ", ""),                       // "2025 / AR / 1851" -> "2025/AR/1851"
-                            Date = cells[dateCell],
+                            Date = isoDate,
                             Hour = cells[dateCell + 1],
                             Chamber = cells[dateCell + 2],
                             DeterminationCode = cells[dateCell + 3].Replace("par.", "§"), // "747par.2" -> "747§2"
