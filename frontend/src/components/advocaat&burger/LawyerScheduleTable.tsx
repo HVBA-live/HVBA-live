@@ -16,7 +16,9 @@ const LawyerScheduleTable = () => {
   return (
     <>
       <RegistryFilterButton value={selectedRegistry} onChange={handleRegistryChange}/>
-      <LawyerFilterButton value={selectedChamber} onChange={setSelectedChamber}/>
+      {selectedRegistry !== "" && (
+        <LawyerFilterButton value={selectedChamber} onChange={setSelectedChamber}/>
+      )}
       <div className="w-full max-w-6xl mx-auto px-4 mb-10">
         <div className="border border-gray-200 rounded-lg overflow-hidden bg-white shadow-sm">
           <table className="w-full text-left border-collapse">
