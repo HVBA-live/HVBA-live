@@ -20,10 +20,8 @@ namespace HVBA.Backend.Services
             var cases = new List<CaseDto>();
             var dateText = date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture); // 30/11/2026
 
-            // burgerlijke griffie: datum staat op cel 1
             await AddCasesFromGriffieAsync(cases, dateText, "Burgerlijk", "010000", 75, 1);
 
-            // correctionele griffie: datum staat op cel 3 (na rolnummer, PGA-nummer en nummer 1e aanleg)
             await AddCasesFromGriffieAsync(cases, dateText, "Correctioneel", "020100", 76, 3);
 
             return cases;
@@ -48,7 +46,6 @@ namespace HVBA.Backend.Services
                 {
                     var cells = row.QuerySelectorAll("td").Select(td => td.TextContent.Trim()).ToList();
 
-                    // alleen volledige rijen toevoegen (datum, uur, kamer en code moeten er zijn)
                     if (cells.Count >= dateCell + 4)
                     {
                         cases.Add(new CaseDto
@@ -69,7 +66,6 @@ namespace HVBA.Backend.Services
             }
             catch (Exception ex)
             {
-                // als 1 griffie faalt, gaat de andere gewoon door
                 _logger.LogError(ex, "{Griffie}: ophalen voor {Date} mislukt", griffieName, dateText);
             }
         }

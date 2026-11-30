@@ -40,7 +40,6 @@ namespace HVBA.Backend.Services
 
                 var cases = await justiceService.GetCasesForDateAsync(DateTime.Today);
 
-                // alleen vervangen als er iets binnenkwam, anders blijft de testdata staan
                 if (cases.Count > 0)
                 {
                     _dataStore.Cases.Clear();
