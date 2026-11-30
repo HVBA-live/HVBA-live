@@ -31,8 +31,8 @@ export default JudgeFilterButton;*/
 import type { FilterButtonprops } from "../../types";
 import { useChambers } from "../../hooks/useChambers";
 
-const JudgeFilterButton = ({ value, onChange }: FilterButtonprops) => {
-  const chambers = useChambers();
+const JudgeFilterButton = ({ value, onChange, registry = "" }: FilterButtonprops) => {
+  const chambers = useChambers(registry);
 
   return (
     <div className="w-full max-w-6xl mx-auto mb-6 px-4">

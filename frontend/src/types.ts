@@ -17,6 +17,7 @@ export interface ScheduleTableRowProps {
 export interface FilterButtonprops {
   value: string;
   onChange: (value: string) => void;
+  registry?: string;
 }
 
 export interface User {

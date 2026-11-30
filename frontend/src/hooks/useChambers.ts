@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { getCases } from "../api/cases";
 
-export const useChambers = () => {
+export const useChambers = (registry: string) => {
   const [chambers, setChambers] = useState<string[]>([]);
 
   useEffect(() => {
@@ -11,12 +11,16 @@ export const useChambers = () => {
       try {
         const cases = await getCases();
         if (!ignore) {
-          //elke kamer maar 1 keer, daarna alfabetisch sorteren
-          const uniqueChambers = [...new Set(cases.map((caseItem) => caseItem.chamber))].sort();
+          const uniqueChambers = [
+            ...new Set(
+              cases
+                .filter((caseItem) => caseItem.registry === registry)
+                .map((caseItem) => caseItem.chamber)
+            ),
+          ].sort();
           setChambers(uniqueChambers);
         }
       } catch {
-        // de fout wordt al in de tabel getoond
       }
     };
 
@@ -25,7 +29,8 @@ export const useChambers = () => {
     return () => {
       ignore = true;
     };
-  }, []);
-
+  }, [registry]); 
+  
   return chambers;
+  
 };
