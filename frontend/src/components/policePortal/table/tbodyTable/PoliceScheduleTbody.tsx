@@ -5,9 +5,10 @@ import { useCaseStatusUpdates } from "../../../../hooks/useCaseStatusUpdates";
 
 interface PoliceScheduleTbodyProps {
   selectedChamber: string;
+  selectedRegistry: string;
 }
 
-const PoliceScheduleTbody = ({ selectedChamber }: PoliceScheduleTbodyProps) => {
+const PoliceScheduleTbody = ({ selectedChamber, selectedRegistry }: PoliceScheduleTbodyProps) => {
   const [sessions, setSessions] = useState<CaseItem[]>([]);
   const [error, setError] = useState<string | null>(null);
 
@@ -51,11 +52,9 @@ const PoliceScheduleTbody = ({ selectedChamber }: PoliceScheduleTbodyProps) => {
     }
   };
 
-  // Filteren Kamers
-  const filtered =
-    selectedChamber === "all"
-      ? sessions
-      : sessions.filter((session) => session.chamber === selectedChamber);
+  const filtered = sessions
+    .filter((session) => session.registry === selectedRegistry)
+    .filter((session) => selectedChamber === "all" || session.chamber === selectedChamber);
 
   if (error) {
     return (
@@ -69,7 +68,18 @@ const PoliceScheduleTbody = ({ selectedChamber }: PoliceScheduleTbodyProps) => {
     );
   }
 
-  // Volgnummer per kamer bijhouden (1, 2, ... per kamer)
+  if (selectedRegistry === "") {
+    return (
+      <tbody>
+        <tr>
+          <td colSpan={7} className="px-4 py-3.5 text-sm text-gray-500">
+            Kies eerst een griffie om de zaken te zien.
+          </td>
+        </tr>
+      </tbody>
+    );
+  }
+
   const chamberCounters: Record<string, number> = {};
 
   return (

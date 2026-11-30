@@ -5,9 +5,10 @@ import { useCaseStatusUpdates } from "../../../../hooks/useCaseStatusUpdates";
 
 interface JudgeScheduleTbodyProps {
   selectedChamber: string;
+  selectedRegistry: string;
 }
 
-const JudgeScheduleTbody = ({ selectedChamber }: JudgeScheduleTbodyProps) => {
+const JudgeScheduleTbody = ({ selectedChamber, selectedRegistry }: JudgeScheduleTbodyProps) => {
   const [sessions, setSessions] = useState<CaseItem[]>([]);
   const [error, setError] = useState<string | null>(null);
 
@@ -50,11 +51,10 @@ const JudgeScheduleTbody = ({ selectedChamber }: JudgeScheduleTbodyProps) => {
     }
   };
 
-  // Filteren Kamers
-  const filtered =
-    selectedChamber === "all"
-      ? sessions
-      : sessions.filter((session) => session.chamber === selectedChamber);
+  // Filteren op griffie en kamer
+const filtered = sessions
+  .filter((session) => session.registry === selectedRegistry)
+  .filter((session) => selectedChamber === "all" || session.chamber === selectedChamber);
 
   if (error) {
     return (
@@ -67,6 +67,18 @@ const JudgeScheduleTbody = ({ selectedChamber }: JudgeScheduleTbodyProps) => {
       </tbody>
     );
   }
+
+  if (selectedRegistry === "") {
+  return (
+    <tbody>
+      <tr>
+        <td colSpan={9} className="px-4 py-3.5 text-sm text-gray-500">
+          Kies eerst een griffie om de zaken te zien.
+        </td>
+      </tr>
+    </tbody>
+  );
+}
 
   // Volgnummer per kamer bijhouden (1, 2, ... per kamer)
   const chamberCounters: Record<string, number> = {};

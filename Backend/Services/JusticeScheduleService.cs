@@ -58,7 +58,7 @@ namespace HVBA.Backend.Services
                             Chamber = cells[dateCell + 2],
                             DeterminationCode = cells[dateCell + 3].Replace("par.", "§"), // "747par.2" -> "747§2"
                             Status = "Gepland",
-                            Regisstry = griffieName
+                            Registry = griffieName
                         });
                         count++;
                     }

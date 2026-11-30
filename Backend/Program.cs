@@ -27,8 +27,8 @@ builder.Services.AddHostedService<JusticeImportService>();
 builder.Services.AddScoped<CsvImportService>();
 var allowedOrigins = new[]
 {
-    "http://localhost:5173/",
-    builder.Configuration["AppbaseUrl"]?.TrimEnd('/') ?? "https://hvba-live.programmeren-ap.be/"
+    "http://localhost:5173",                  
+    "https://hvba-live.programmeren-ap.be"   
 };
 
 builder.Services.AddCors(options =>

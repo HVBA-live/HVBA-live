@@ -3,6 +3,7 @@ import type { ScheduleTableRowProps } from "../types";
 export interface CaseItem extends ScheduleTableRowProps {
   id: number;
   date: string;
+  registry: string;
   subscriberCount: number;
   isSubscribed: boolean;
   isPoliceConfirmed: boolean;

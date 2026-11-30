@@ -57,7 +57,7 @@ namespace HVBA.Backend.Controllers
                     CaseNumber = c.CaseNumber,
                     DeterminationCode = c.DeterminationCode,
                     Status = c.Status,
-                    Regisstry = c.Regisstry,
+                    Registry = c.Registry,
                     IsPoliceConfirmed = c.IsPoliceConfirmed,
                     SubscriberIds = c.SubscriberIds,
                     IsSubscribed = !string.IsNullOrEmpty(currentUserId) && c.SubscriberIds.Contains(currentUserId)

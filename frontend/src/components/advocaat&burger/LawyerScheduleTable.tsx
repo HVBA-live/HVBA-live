@@ -1,13 +1,21 @@
 import { useState } from "react";
 import LawyerFilterButton from "./LawyerFilterButton";
+import RegistryFilterButton from "../filters/RegistryFilterButton";
 import LawyerScheduleTbody from "./table/tbodyTable/LawyerScheduleTbody";
 import LawyerScheduleThead from "./table/theadTable/LawyerScheduleThead";
 
 const LawyerScheduleTable = () => {
+  const [selectedRegistry, setSelectedRegistry] = useState<string>("");
   const [selectedChamber, setSelectedChamber] = useState<string>("all");
+
+  const handleRegistryChange = (registry: string) => {
+    setSelectedRegistry(registry);
+    setSelectedChamber("all");
+  };
 
   return (
     <>
+      <RegistryFilterButton value={selectedRegistry} onChange={handleRegistryChange}/>
       <LawyerFilterButton value={selectedChamber} onChange={setSelectedChamber}/>
       <div className="w-full max-w-6xl mx-auto px-4 mb-10">
         <div className="border border-gray-200 rounded-lg overflow-hidden bg-white shadow-sm">
@@ -15,7 +23,7 @@ const LawyerScheduleTable = () => {
             {/*Thead*/}
             <LawyerScheduleThead/>
             {/*Tbody*/}
-            <LawyerScheduleTbody selectedChamber={selectedChamber}/>
+            <LawyerScheduleTbody selectedChamber={selectedChamber} selectedRegistry={selectedRegistry}/>
           </table>
         </div>
       </div>
