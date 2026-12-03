@@ -33,6 +33,7 @@ namespace HVBA.Backend.Services
 
         private async Task ImportTodayAsync()
         {
+            _lastImportDate = DateTime.Today;
             try
             {
                 using var scope = _scopeFactory.CreateScope();
@@ -44,7 +45,6 @@ namespace HVBA.Backend.Services
                 {
                     _dataStore.Cases.Clear();
                     _dataStore.Cases.AddRange(cases);
-                    _lastImportDate = DateTime.Today;
                 }
 
                 _logger.LogInformation("{Count} zaken in de CaseDataStore gezet", cases.Count);

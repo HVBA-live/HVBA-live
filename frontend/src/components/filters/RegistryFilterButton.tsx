@@ -19,7 +19,7 @@ const RegistryFilterButton = ({ value, onChange }: FilterButtonprops) => {
         >
           <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
         </svg>
-        <span>Griffie</span>
+        <span>Rechtbank</span>
       </div>
       <div className="relative">
         <select
@@ -28,7 +28,7 @@ const RegistryFilterButton = ({ value, onChange }: FilterButtonprops) => {
           onChange={(event) => onChange(event.target.value)}
         >
           <option value="" disabled>
-            Kies een griffie
+            Kies een rechtbank
           </option>
           {registries.map((registry) => (
             <option key={registry} value={registry}>
