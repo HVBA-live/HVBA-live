@@ -1,15 +1,14 @@
 using System.Security.Claims;
 using HVBA.Backend.Data;
+using HVBA.Backend.Hubs;
 using HVBA.Backend.Models;
 using HVBA.Backend.Services;
 using Microsoft.AspNetCore.Mvc;
-using HVBA.Backend.Hubs;
 using Microsoft.AspNetCore.SignalR;
-using Microsoft.AspNetCore.Authorization;
 
 namespace HVBA.Backend.Controllers
 {
-    public record SubscriptionRequestDto(string? UserId);
+    public record SubscriptionRequestDto(string? UserId, string? Email);
 
     [ApiController]
     [Route("api/cases")]
@@ -20,17 +19,20 @@ namespace HVBA.Backend.Controllers
         private readonly CsvImportService _csvImportService;
         private readonly ILogger<CasesController> _logger;
         private readonly IHubContext<CasesHub> _hubContext;
+        private readonly IEmailService _emailService;
 
         public CasesController(
             CaseDataStore dataStore,
             CsvImportService csvImportService,
             ILogger<CasesController> logger,
-            IHubContext<CasesHub> hubContext)
+            IHubContext<CasesHub> hubContext,
+            IEmailService emailService)
         {
             _dataStore = dataStore;
             _csvImportService = csvImportService;
             _logger = logger;
             _hubContext = hubContext;
+            _emailService = emailService;
         }
 
         private string? ResolveUserId(string? fallbackUserId)
@@ -38,6 +40,13 @@ namespace HVBA.Backend.Controllers
             return User.FindFirstValue(ClaimTypes.NameIdentifier)
                 ?? User.FindFirstValue("sub")
                 ?? fallbackUserId;
+        }
+
+        private string? ResolveUserEmail(string? fallbackEmail)
+        {
+            return User.FindFirstValue(ClaimTypes.Email)
+                ?? User.FindFirstValue("email")
+                ?? fallbackEmail;
         }
 
         [HttpGet]
@@ -66,13 +75,20 @@ namespace HVBA.Backend.Controllers
         }
 
         [HttpPost("{caseId:int}/subscribe")]
+        //[Authorize] later terug aanzetten samen met Program.cs//
         public async Task<IActionResult> ToggleSubscription(int caseId, [FromBody] SubscriptionRequestDto? request)
         {
             var currentUserId = ResolveUserId(request?.UserId);
+            var currentUserEmail = ResolveUserEmail(request?.Email);
 
             if (string.IsNullOrWhiteSpace(currentUserId))
             {
-                return BadRequest(new { message = "Gebruikers-ID (Keycloak sub) ontbreekt." });
+                return Unauthorized(new { message = "Je moet ingelogd zijn om te kunnen abonneren." });
+            }
+
+            if (string.IsNullOrWhiteSpace(currentUserEmail))
+            {
+                return BadRequest(new { message = "Er is geen geldig e-mailadres gekoppeld aan dit account." });
             }
 
             var caseFromStore = _dataStore.Cases.FirstOrDefault(c => c.Id == caseId);
@@ -85,11 +101,13 @@ namespace HVBA.Backend.Controllers
             if (caseFromStore.SubscriberIds.Contains(currentUserId))
             {
                 caseFromStore.SubscriberIds.Remove(currentUserId);
+                caseFromStore.SubscriberEmails.Remove(currentUserId);
                 isSubscribed = false;
             }
             else
             {
                 caseFromStore.SubscriberIds.Add(currentUserId);
+                caseFromStore.SubscriberEmails[currentUserId] = currentUserEmail.Trim();
                 isSubscribed = true;
             }
 
@@ -157,8 +175,45 @@ namespace HVBA.Backend.Controllers
                 return NotFound();
             }
 
+            var previousStatus = caseFromStore.Status;
             caseFromStore.Status = statusForUpdate.Status;
+
             await _hubContext.Clients.All.SendAsync("CaseStatusChanged", caseId, statusForUpdate.Status);
+
+            // Verstuur e-mail via Gmail SMTP zodra de zaak gestart wordt
+            var triggerStatuses = new[] { "Bezig", "Start binnenkort" };
+            if (!string.Equals(previousStatus, statusForUpdate.Status, StringComparison.OrdinalIgnoreCase) &&
+                triggerStatuses.Any(s => string.Equals(s, statusForUpdate.Status, StringComparison.OrdinalIgnoreCase)))
+            {
+                var recipients = caseFromStore.SubscriberEmails.Values
+                    .Where(e => !string.IsNullOrWhiteSpace(e))
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .ToList();
+
+                foreach (var email in recipients)
+                {
+                    try
+                    {
+                        var subject = $"HVBA Systeem: Zaak {caseFromStore.CaseNumber} — Status: {caseFromStore.Status}";
+                        var body =
+                            $"Beste,\n\n" +
+                            $"De zaak waarop je geabonneerd bent is zojuist gestart of start binnenkort:\n\n" +
+                            $"- Rolnummer: {caseFromStore.CaseNumber}\n" +
+                            $"- Kamer: {caseFromStore.Chamber}\n" +
+                            $"- Datum: {caseFromStore.Date}\n" +
+                            $"- Gepland uur: {caseFromStore.Hour}\n" +
+                            $"- Vaststellingscode: {caseFromStore.DeterminationCode}\n" +
+                            $"- Huidige status: {caseFromStore.Status}\n\n" +
+                            $"Met vriendelijke groet,\nHVBA Systeem";
+
+                        await _emailService.SendEmailAsync(email, subject, body);
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.LogError(ex, "Kon notificatiemail niet versturen naar {Email} voor zaak {CaseNumber}", email, caseFromStore.CaseNumber);
+                    }
+                }
+            }
 
             return NoContent();
         }

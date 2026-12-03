@@ -49,7 +49,8 @@ export const getCases = async (
 export const toggleCaseSubscription = async (
   caseId: number,
   userId?: string,
-  accessToken?: string
+  accessToken?: string,
+  email?: string
 ): Promise<SubscriptionToggleResult> => {
   try {
     const headers: HeadersInit = {
@@ -62,7 +63,7 @@ export const toggleCaseSubscription = async (
     const response = await fetch(`${apiUrl}/api/cases/${caseId}/subscribe`, {
       method: "POST",
       headers,
-      body: JSON.stringify({ userId }),
+      body: JSON.stringify({ userId, email }),
     });
 
     if (!response.ok) {

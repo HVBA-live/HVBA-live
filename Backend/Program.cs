@@ -25,6 +25,7 @@ builder.Services.AddHttpClient<IJusticeScheduleService, JusticeScheduleService>(
 builder.Services.AddHostedService<JusticeImportService>();
 
 builder.Services.AddScoped<CsvImportService>();
+builder.Services.AddScoped<IEmailService, EmailService>();
 var allowedOrigins = new[]
 {
     "http://localhost:5173",

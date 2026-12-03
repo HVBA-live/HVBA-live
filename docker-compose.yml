@@ -36,6 +36,8 @@ services:
       Keycloak__Authority: https://hvba-live.programmeren-ap.be/auth/realms/hvba
       Keycloak__Audience: hvba-backend
       Keycloak__BaseUrl: https://hvba-live.programmeren-ap.be/auth
+      Keycloak__ClientSecret: "4zdhbF4SR3GlcsNAcuotqvmuvgvRS8Nj2dRaJSkKRxQ3q1kRehoVCbG3kKrrFIaBpbfThXT0bmpOg83CfvY9Av"
+      Smtp__Pass: "sqzsbyusknvbugfv"
     networks:
       - hvba-net
 

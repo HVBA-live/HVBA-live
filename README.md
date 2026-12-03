@@ -131,6 +131,9 @@ Inbox: http://localhost:8025. Start Mailpit voor je je registreert, anders krijg
 
 Bij het online zetten (Render) moeten de SMTP-instellingen in Keycloak naar een echte mailprovider wijzen.
 
+dotnet user-secrets set "Keycloak:ClientSecret" "4zdhbF4SR3GlcsNAcuotqvmuvgvRS8Nj2dRaJSkKRxQ3q1kRehoVCbG3kKrrFIaBpbfThXT0bmpOg83CfvY9Av"
+dotnet user-secrets set "Smtp:Pass" "sqzsbyusknvbugfv"
+
 ## Backend
 
 ```bash
