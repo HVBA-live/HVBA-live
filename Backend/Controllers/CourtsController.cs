@@ -39,7 +39,7 @@ namespace HVBA.Backend.Controllers
         }
 
         [HttpPost("active/{id}")]
-        public ActionResult<CourtDto> ActivateCourt(string id)
+        public async Task<ActionResult<CourtDto>> ActivateCourt(string id)
         {
             var court = _courtStore.AllCourts.FirstOrDefault(c => c.Id == id);
 
@@ -49,13 +49,14 @@ namespace HVBA.Backend.Controllers
             }
 
             court.IsActive = true;
+            await SendVisibleCasesAsync();
             _logger.LogInformation("Rechtbank {Court} zichtbaar gemaakt", court.DisplayName);
 
             return Ok(court);
         }
 
         [HttpDelete("active/{id}")]
-        public IActionResult DeactivateCourt(string id)
+        public async Task<IActionResult> DeactivateCourt(string id)
         {
             var court = _courtStore.AllCourts.FirstOrDefault(c => c.Id == id);
 
@@ -65,6 +66,7 @@ namespace HVBA.Backend.Controllers
             }
 
             court.IsActive = false;
+            await SendVisibleCasesAsync();
             _logger.LogInformation("Rechtbank {Court} verborgen", court.DisplayName);
 
             return NoContent();
@@ -83,17 +85,22 @@ namespace HVBA.Backend.Controllers
                     _caseStore.Cases.AddRange(cases);
                 }
 
-                var visibleCases = _caseStore.Cases
-                    .Where(c => !_courtStore.IsHidden(c.Registry))
-                    .OrderBy(c => c.Hour)
-                    .ToList();
-
-                await _hubContext.Clients.All.SendAsync("CasesUpdated", visibleCases);
+                await SendVisibleCasesAsync();
             }
 
             _logger.LogInformation("Manuele import via admin: {Count} zaken", cases.Count);
 
             return Ok(new { count = cases.Count });
+        }
+
+        private async Task SendVisibleCasesAsync()
+        {
+            var visibleCases = _caseStore.Cases
+                .Where(c => !_courtStore.IsHidden(c.Registry))
+                .OrderBy(c => c.Hour)
+                .ToList();
+
+            await _hubContext.Clients.All.SendAsync("CasesUpdated", visibleCases);
         }
     }
 }
