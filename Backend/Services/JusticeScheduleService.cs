@@ -12,12 +12,14 @@ namespace HVBA.Backend.Services
         private readonly CourtDataStore _courtStore;
         private readonly ILogger<JusticeScheduleService> _logger;
         private bool _accessDenied;
+        private readonly IConfiguration _configuration;
 
-        public JusticeScheduleService(HttpClient httpClient, CourtDataStore courtStore, ILogger<JusticeScheduleService> logger)
+        public JusticeScheduleService(HttpClient httpClient, CourtDataStore courtStore, ILogger<JusticeScheduleService> logger, IConfiguration configuration)
         {
             _httpClient = httpClient;
             _courtStore = courtStore;
             _logger = logger;
+            _configuration = configuration;
         }
 
         public async Task<List<CaseDto>> GetCasesForDateAsync(DateTime date)
@@ -27,18 +29,19 @@ namespace HVBA.Backend.Services
             var isoDate = date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);  // voor de CaseDto: 2026-12-03
 
             _accessDenied = false;
+            var delaySeconds = _configuration.GetValue("JusticeImport:DelaySeconds", 25);
 
-            foreach (var court in _courtStore.ActiveCourts.ToList())
+            foreach (var court in _courtStore.AllCourts.ToList())
             {
                 if (!_accessDenied)
                 {
                     await AddCasesFromCourtAsync(cases, dateText, isoDate, court);
 
-                    await Task.Delay(TimeSpan.FromSeconds(2));
+                    await Task.Delay(TimeSpan.FromSeconds(delaySeconds));
                 }
             }
 
-            _logger.LogInformation("{Count} zaken opgehaald van {Courts} rechtbanken", cases.Count, _courtStore.ActiveCourts.Count);
+            _logger.LogInformation("{Count} zaken opgehaald van {Courts} rechtbanken", cases.Count, _courtStore.AllCourts.Count);
 
             return cases;
         }

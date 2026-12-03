@@ -16,8 +16,9 @@ import {
   updateUserDetails,
 } from "../../api/keycloakAdmin";
 import type { NewUser, UserDetails } from "../../api/keycloakAdmin";
+import CourtSettings from "./CourtSettings";
 
-type AdminTab = "manage" | "import" | "notifications";
+type AdminTab = "manage" | "import" | "courts" | "notifications";
 
 interface AdminUser {
   id: string;
@@ -326,13 +327,14 @@ const AdminPanel = () => {
         </h1>
 
         <nav
-          className="mb-4.25 grid h-auto grid-cols-3 rounded-md bg-[#f0f4f9] sm:h-10"
+          className="mb-4.25 grid h-auto grid-cols-4 rounded-md bg-[#f0f4f9] sm:h-10"
           aria-label="Admin navigatie"
         >
           {(
             [
               ["manage", "Beheren"],
               ["import", "Importeer zaken"],
+              ["courts", "Rechtbanken"],
               ["notifications", "Notificatie beheer"],
             ] as const
           ).map(([tab, label]) => (
@@ -573,8 +575,8 @@ const AdminPanel = () => {
           </>
         )}
 
-        <div className={activeTab === "import" ? "block" : "hidden"}>
-          <ImportCases />
+        <div className={activeTab === "courts" ? "block" : "hidden"}>
+          <CourtSettings />
         </div>
 
         <div className={activeTab === "notifications" ? "block" : "hidden"}>
