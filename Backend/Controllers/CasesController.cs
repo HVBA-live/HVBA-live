@@ -27,7 +27,7 @@ namespace HVBA.Backend.Controllers
             CsvImportService csvImportService,
             ILogger<CasesController> logger,
             IHubContext<CasesHub> hubContext,
-            CourtDataStore courtStore)
+            CourtDataStore courtStore,
             IEmailService emailService)
         {
             _dataStore = dataStore;
