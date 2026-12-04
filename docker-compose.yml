@@ -1,0 +1,55 @@
+services:
+  keycloak:
+    image: hvba/hvba:keycloak
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      KC_HTTP_ENABLED: "true"
+      KEYCLOAK_ADMIN: admin
+      KEYCLOAK_ADMIN_PASSWORD: admin
+      KC_HTTP_RELATIVE_PATH: /auth
+      KC_PROXY_HEADERS: xforwarded
+      KC_HOSTNAME: https://hvba-live.programmeren-ap.be/auth
+    command: ["start", "--import-realm"]
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/8080 && echo -e 'GET /auth/realms/master HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && head -n 1 <&3 | grep -q '200'"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 30s
+    networks:
+      - hvba-net
+
+  backend:
+    image: hvba/hvba:backend
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5292:8080"
+    depends_on:
+      keycloak:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: http://+:8080
+      App__baseUrl: https://hvba-live.programmeren-ap.be
+      Keycloak__Authority: https://hvba-live.programmeren-ap.be/auth/realms/hvba
+      Keycloak__Audience: hvba-backend
+      Keycloak__BaseUrl: https://hvba-live.programmeren-ap.be/auth
+      Keycloak__ClientSecret: "4zdhbF4SR3GlcsNAcuotqvmuvgvRS8Nj2dRaJSkKRxQ3q1kRehoVCbG3kKrrFIaBpbfThXT0bmpOg83CfvY9Av"
+      Smtp__Pass: "sqzsbyusknvbugfv"
+    networks:
+      - hvba-net
+
+  frontend:
+    image: hvba/hvba:frontend
+    ports:
+      - "127.0.0.1:3000:80"
+    restart: unless-stopped
+    depends_on:
+      - backend
+    networks:
+      - hvba-net
+
+networks:
+  hvba-net:

@@ -1,4 +1,16 @@
 document.addEventListener("DOMContentLoaded", () => {
+  if (!document.getElementById("kc-register-form")) {
+    sessionStorage.removeItem("hvba-terms-accepted");
+    return;
+  }
+
+  ["firstName", "lastName", "email", "password", "password-confirm"].forEach(
+    (id) => {
+      document.getElementById(id)?.setAttribute("required", "");
+    },
+  );
+  document.getElementById("password")?.setAttribute("minlength", "12");
+
   const termsText = document.getElementById("kc-registration-terms-text");
   const checkbox = document.getElementById("termsAccepted");
   const formButtons = document.getElementById("kc-form-buttons");
@@ -9,13 +21,10 @@ document.addEventListener("DOMContentLoaded", () => {
   termsText.closest(".form-group").hidden = true;
   checkbox.closest(".form-group").hidden = true;
 
-  checkbox.checked = false;
-  submit.disabled = true;
-
   const row = document.createElement("div");
   row.className = "hvba-terms-row";
   row.innerHTML = `
-    <span class="hvba-terms-status">Je moet de privacyvoorwaarden nog accepteren.</span>
+    <span class="hvba-terms-status"></span>
     <button type="button" class="hvba-terms-open">Privacyvoorwaarden lezen</button>
   `;
   formButtons.before(row);
@@ -44,6 +53,21 @@ document.addEventListener("DOMContentLoaded", () => {
   const declineButton = overlay.querySelector(".hvba-modal-decline");
   const hint = overlay.querySelector(".hvba-modal-hint");
 
+  const setAccepted = (accepted) => {
+    checkbox.checked = accepted;
+    submit.disabled = !accepted;
+    row.classList.toggle("accepted", accepted);
+    status.textContent = accepted
+      ? "✓ Je hebt de privacyvoorwaarden geaccepteerd."
+      : "Je moet de privacyvoorwaarden nog accepteren.";
+
+    if (accepted) {
+      sessionStorage.setItem("hvba-terms-accepted", "1");
+    } else {
+      sessionStorage.removeItem("hvba-terms-accepted");
+    }
+  };
+
   const checkScrolledToBottom = () => {
     if (
       termsText.scrollTop + termsText.clientHeight >=
@@ -69,18 +93,12 @@ document.addEventListener("DOMContentLoaded", () => {
   termsText.addEventListener("scroll", checkScrolledToBottom);
 
   acceptButton.addEventListener("click", () => {
-    checkbox.checked = true;
-    submit.disabled = false;
-    status.textContent = "✓ Je hebt de privacyvoorwaarden geaccepteerd.";
-    row.classList.add("accepted");
+    setAccepted(true);
     closeModal();
   });
 
   declineButton.addEventListener("click", () => {
-    checkbox.checked = false;
-    submit.disabled = true;
-    status.textContent = "Je moet de privacyvoorwaarden nog accepteren.";
-    row.classList.remove("accepted");
+    setAccepted(false);
     closeModal();
   });
 
@@ -89,4 +107,12 @@ document.addEventListener("DOMContentLoaded", () => {
       closeModal();
     }
   });
+
+  if (sessionStorage.getItem("hvba-terms-accepted") === "1") {
+    setAccepted(true);
+    acceptButton.disabled = false;
+    hint.hidden = true;
+  } else {
+    setAccepted(false);
+  }
 });

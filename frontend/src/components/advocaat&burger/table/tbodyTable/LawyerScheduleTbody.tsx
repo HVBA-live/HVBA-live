@@ -12,6 +12,7 @@ interface LawyerScheduleTbodyProps {
 const LawyerScheduleTbody = ({ selectedChamber, selectedRegistry }: LawyerScheduleTbodyProps) => {
   const auth = useAuth();
   const userId = auth.user?.profile.sub;
+  const userEmail = auth.user?.profile.email;
   const accessToken = auth.user?.access_token;
 
   const [sessions, setSessions] = useState<CaseItem[]>([]);
@@ -44,8 +45,24 @@ const LawyerScheduleTbody = ({ selectedChamber, selectedRegistry }: LawyerSchedu
   }, [auth.isLoading, userId, accessToken]);
 
   const handleToggleSubscription = async (caseId: number) => {
+    if (!auth.isAuthenticated || !userId || !accessToken) {
+      auth.signinRedirect();
+      return;
+    }
+
+    if (!userEmail) {
+      alert("Er is geen e-mailadres gekoppeld aan je account.");
+      return;
+    }
+
     try {
-      const result = await toggleCaseSubscription(caseId, userId, accessToken);
+      const result = await toggleCaseSubscription(
+        caseId,
+        userId,
+        accessToken,
+        userEmail
+      );
+
       setSessions((current) =>
         current.map((session) =>
           session.id === caseId

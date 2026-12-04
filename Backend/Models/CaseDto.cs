@@ -16,7 +16,8 @@ namespace HVBA.Backend.Models
 
         [JsonIgnore]
         public HashSet<string> SubscriberIds { get; set; } = new();
-
+        [JsonIgnore]
+        public Dictionary<string, string> SubscriberEmails { get; set; } = new();
         public int SubscriberCount => SubscriberIds.Count;
         public bool IsSubscribed { get; set; }
     }
