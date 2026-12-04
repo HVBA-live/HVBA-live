@@ -62,6 +62,9 @@ export default function CourtSettings() {
     try {
       const count = await importCourtsNow();
       setMessage(`${count} zaken opgehaald.`);
+
+      const result = await getCourts();
+      setCourts(result);
     } catch (err) {
       setMessage(err instanceof Error ? err.message : "Ophalen mislukt");
     } finally {
@@ -82,6 +85,9 @@ export default function CourtSettings() {
       <h2 className="mt-5 mb-4.5 text-base font-semibold sm:text-lg">
         Rechtbanken
       </h2>
+      <p className="mb-4 text-sm text-[#5d789c]">
+        Een zichtbare rechtbank verschijnt pas in de portalen als ze vandaag zaken heeft.
+      </p>
 
       {error && (
         <div className="mb-4 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700">
@@ -93,20 +99,18 @@ export default function CourtSettings() {
         {/* links: beschikbare rechtbanken */}
         <section className="rounded-lg border border-[#d8e2ef] bg-white p-4 shadow-sm">
           <h3 className="mb-3 font-semibold">Verborgen ({available.length})</h3>
-          <input
-            type="text"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="Zoek bv. arbeidshof, mechelen, ..."
-            className="mb-3 w-full rounded-md border border-gray-200 px-3 py-2 text-sm focus:border-sky-400 focus:outline-none"
-          />
           <ul className="max-h-96 overflow-y-auto">
             {available.map((court) => (
               <li
                 key={court.id}
                 className="flex items-center justify-between gap-2 border-b border-gray-100 py-2 text-sm"
               >
-                <span>{court.displayName}</span>
+                <span>
+                  {court.displayName}{" "}
+                  <span className={court.caseCount === 0 ? "text-gray-400" : "text-[#5d789c]"}>
+                    ({court.caseCount} zaken)
+                  </span>
+                </span>
                 <button
                   type="button"
                   onClick={() => handleActivate(court.id)}
@@ -137,7 +141,12 @@ export default function CourtSettings() {
                 >
                   ←
                 </button>
-                <span className="text-right">{court.displayName}</span>
+                <span className="text-right">
+                  {court.displayName}{" "}
+                  <span className={court.caseCount === 0 ? "text-gray-400" : "text-[#5d789c]"}>
+                    ({court.caseCount} zaken)
+                  </span>
+                </span>
               </li>
             ))}
           </ul>

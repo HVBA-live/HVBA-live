@@ -35,6 +35,11 @@ namespace HVBA.Backend.Controllers
         [HttpGet]
         public ActionResult<IEnumerable<CourtDto>> GetCourts()
         {
+            foreach (var court in _courtStore.AllCourts)
+            {
+                court.CaseCount = _caseStore.Cases.Count(c => c.Registry == court.DisplayName);
+            }
+            
             return Ok(_courtStore.AllCourts);
         }
 

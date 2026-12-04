@@ -6,6 +6,7 @@ export interface Court {
   canton: string;
   displayName: string;
   isActive: boolean;
+  caseCount: number;
 }
 
 const apiUrl = import.meta.env.VITE_API_URL;

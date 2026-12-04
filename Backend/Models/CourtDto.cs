@@ -9,5 +9,6 @@ namespace HVBA.Backend.Models
         public string Canton { get; set; } = string.Empty;      // afdeling, bv. 000 of 201
         public string DisplayName { get; set; } = string.Empty; // naam in de filter
         public bool IsActive { get; set; }
+        public int CaseCount { get; set; }  
     }
 }
