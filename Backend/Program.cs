@@ -14,11 +14,12 @@ builder.Services.AddHttpClient<KeycloakPasswordResetService>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<KeycloakPasswordResetService>());
 
 builder.Services.AddSingleton<CaseDataStore>();
+builder.Services.AddSingleton<CourtDataStore>();
 
 builder.Services.AddHttpClient<IJusticeScheduleService, JusticeScheduleService>(client =>
 {
     client.BaseAddress = new Uri("https://dossier.just.fgov.be/");
-    client.DefaultRequestHeaders.Add("User-Agent", "Mozilla/5.0 (HVBA-Live)");
+    client.DefaultRequestHeaders.Add("User-Agent", "Mozilla/5.0 (HVBA-Live; schoolproject AP Hogeschool voor Hof van Beroep Antwerpen)");
     client.DefaultRequestHeaders.Add("X-Requested-With", "XMLHttpRequest");
     client.DefaultRequestHeaders.Add("Referer", "https://dossier.just.fgov.be/cgi-dossier/dossier.pl?lg=nl");
 });
@@ -28,8 +29,8 @@ builder.Services.AddScoped<CsvImportService>();
 builder.Services.AddScoped<IEmailService, EmailService>();
 var allowedOrigins = new[]
 {
-    "http://localhost:5173",
-    builder.Configuration["AppbaseUrl"]?.TrimEnd('/') ?? "https://hvba-live.programmeren-ap.be"
+    "http://localhost:5173",                  
+    "https://hvba-live.programmeren-ap.be"   
 };
 
 builder.Services.AddCors(options =>

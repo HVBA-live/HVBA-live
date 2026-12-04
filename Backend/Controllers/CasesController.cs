@@ -19,6 +19,7 @@ namespace HVBA.Backend.Controllers
         private readonly CsvImportService _csvImportService;
         private readonly ILogger<CasesController> _logger;
         private readonly IHubContext<CasesHub> _hubContext;
+        private readonly CourtDataStore _courtStore;
         private readonly IEmailService _emailService;
 
         public CasesController(
@@ -26,12 +27,14 @@ namespace HVBA.Backend.Controllers
             CsvImportService csvImportService,
             ILogger<CasesController> logger,
             IHubContext<CasesHub> hubContext,
+            CourtDataStore courtStore)
             IEmailService emailService)
         {
             _dataStore = dataStore;
             _csvImportService = csvImportService;
             _logger = logger;
             _hubContext = hubContext;
+            _courtStore = courtStore;
             _emailService = emailService;
         }
 
@@ -56,6 +59,7 @@ namespace HVBA.Backend.Controllers
             _logger.LogInformation("Alle zaken werden opgevraagd voor gebruiker {UserId}", currentUserId ?? "anoniem");
 
             var cases = _dataStore.Cases
+                .Where(c => !_courtStore.IsHidden(c.Registry))
                 .OrderBy(c => c.Hour)
                 .Select(c => new CaseDto
                 {
@@ -66,6 +70,7 @@ namespace HVBA.Backend.Controllers
                     CaseNumber = c.CaseNumber,
                     DeterminationCode = c.DeterminationCode,
                     Status = c.Status,
+                    Registry = c.Registry,
                     IsPoliceConfirmed = c.IsPoliceConfirmed,
                     SubscriberIds = c.SubscriberIds,
                     IsSubscribed = !string.IsNullOrEmpty(currentUserId) && c.SubscriberIds.Contains(currentUserId)

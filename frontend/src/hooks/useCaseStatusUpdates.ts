@@ -36,9 +36,13 @@ export const useCaseStatusUpdates = (setSessions: Dispatch<SetStateAction<CaseIt
       );
     });
 
-    // CSV-import
     connection.on("CasesUpdated", (updatedCases: CaseItem[]) => {
-      setSessions(updatedCases);
+      setSessions((current) =>
+        updatedCases.map((updated) => {
+          const existing = current.find((session) => session.id === updated.id);
+          return existing ? { ...updated, isSubscribed: existing.isSubscribed } : updated;
+        })
+      );
     });
 
     connection.start().catch((error) => {
