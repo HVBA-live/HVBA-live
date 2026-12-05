@@ -17,10 +17,10 @@ const LawyerStatusBadge = ({ status }: StatusBadgeProps) => {
     );
   }
 
-  if (status === "Afgehandeld"){
+  if (status === "Beëindigd"){
     return (
       <span className="inline-block bg-gray-500 text-white text-xs font-semibold px-3 py-1 rounded-full text-center min-w-[110px]">
-        Afgehandeld
+        Beëindigd
       </span>
     )
   }
