@@ -10,6 +10,18 @@ document.addEventListener("DOMContentLoaded", () => {
     },
   );
   document.getElementById("password")?.setAttribute("minlength", "12");
+  document.querySelectorAll("#kc-register-form input").forEach((input) => {
+    input.addEventListener("input", () => {
+      if (input.value.trim() === "") return;
+
+      const error = document.getElementById(`input-error-${input.name}`);
+      const helper = error?.closest(".pf-v5-c-form__helper-text") ?? error;
+      helper?.remove();
+
+      input.removeAttribute("aria-invalid");
+      input.closest(".pf-m-error")?.classList.remove("pf-m-error");
+    });
+  });
 
   const termsText = document.getElementById("kc-registration-terms-text");
   const checkbox = document.getElementById("termsAccepted");
