@@ -17,19 +17,23 @@ namespace HVBA.Backend.Controllers
         private readonly IJusticeScheduleService _justiceService;
         private readonly IHubContext<CasesHub> _hubContext;
         private readonly ILogger<CourtsController> _logger;
+        private readonly IJuridictionsService _juridictions;
 
         public CourtsController(
             CourtDataStore courtStore,
             CaseDataStore caseStore,
             IJusticeScheduleService justiceService,
             IHubContext<CasesHub> hubContext,
-            ILogger<CourtsController> logger)
+            ILogger<CourtsController> logger,
+            IJuridictionsService juridictions
+            )
         {
             _courtStore = courtStore;
             _caseStore = caseStore;
             _justiceService = justiceService;
             _hubContext = hubContext;
             _logger = logger;
+            _juridictions = juridictions;
         }
 
         [HttpGet]
@@ -41,6 +45,17 @@ namespace HVBA.Backend.Controllers
             }
             
             return Ok(_courtStore.AllCourts);
+        }
+
+        [HttpGet("juridictions")]
+        public async Task<ActionResult<IReadOnlyList<JuridictionOption>>> Get(
+            [FromQuery] string? search,
+            [FromQuery] string? lg = "nl",
+            CancellationToken ct = default)
+        {
+            var items = await _juridictions.GetJuridictionsAsync(search, lg, ct);
+            _logger.LogInformation("Opgehaalde juridicties: {Count} items -> {@Items}", items.Count, items);
+            return Ok(items);
         }
 
         [HttpPost("active/{id}")]

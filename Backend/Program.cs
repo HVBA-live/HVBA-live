@@ -23,13 +23,29 @@ builder.Services.AddHttpClient<IJusticeScheduleService, JusticeScheduleService>(
     client.DefaultRequestHeaders.Add("X-Requested-With", "XMLHttpRequest");
     client.DefaultRequestHeaders.Add("Referer", "https://dossier.just.fgov.be/cgi-dossier/dossier.pl?lg=nl");
 });
+
+builder.Services.AddHttpClient<IJuridictionsService, JuridictionsService>(client =>
+{
+    client.BaseAddress = new Uri("https://dossier.just.fgov.be/");
+    client.DefaultRequestHeaders.TryAddWithoutValidation(
+        "User-Agent",
+        "Mozilla/5.0 (HVBA-Live; schoolproject AP Hogeschool voor Hof van Beroep Antwerpen)");
+    client.DefaultRequestHeaders.TryAddWithoutValidation(
+        "X-Requested-With",
+        "XMLHttpRequest");
+    client.DefaultRequestHeaders.TryAddWithoutValidation(
+        "Referer",
+        "https://dossier.just.fgov.be/cgi-dossier/dossier.pl?lg=nl");
+});
+
 builder.Services.AddHostedService<JusticeImportService>();
 
 builder.Services.AddScoped<CsvImportService>();
 builder.Services.AddScoped<IEmailService, EmailService>();
 var allowedOrigins = new[]
 {
-    "http://localhost:5173",                  
+    "http://localhost:5174",
+    "http://localhost:5174",                  
     "https://hvba-live.programmeren-ap.be"   
 };
 
