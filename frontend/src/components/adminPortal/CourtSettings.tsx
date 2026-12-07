@@ -3,7 +3,7 @@ import {activateCourt,deactivateCourt,getCourts,importCourtsNow,type Court,} fro
 
 export default function CourtSettings() {
   const [courts, setCourts] = useState<Court[]>([]);
-  const [search, setSearch] = useState("");
+  const [search] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [isImporting, setIsImporting] = useState(false);
