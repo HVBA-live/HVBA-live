@@ -6,6 +6,9 @@ namespace HVBA.Backend.Models
     [property: JsonPropertyName("type_juridiction")] string? TypeJuridiction,
     [property: JsonPropertyName("canton")] string? Canton,
     [property: JsonPropertyName("division")] string? Division,
-    [property: JsonPropertyName("message")] string? Message
+    [property: JsonPropertyName("message")] string? Message,
+    [property:JsonPropertyName("jur_num")] string? JurNum,
+    [property:JsonPropertyName("jur_annexe")] string? JurAnnexe,
+    [property:JsonPropertyName("type_juridiction_id")] int? Type
 );
 }

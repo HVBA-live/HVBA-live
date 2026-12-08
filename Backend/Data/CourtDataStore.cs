@@ -5,7 +5,7 @@ namespace HVBA.Backend.Data
     public class CourtDataStore
     {
         // alle rechtbanken die de admin kan kiezen (rechtsgebied Antwerpen: provincies Antwerpen en Limburg)
-        public List<CourtDto> AllCourts { get; } =
+        public List<CourtDto> AllCourts { get; set; } =
         [
             
         ];

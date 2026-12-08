@@ -40,17 +40,22 @@ public class JuridictionsService : IJuridictionsService
                     var id = item.Id!.Trim();
                     var typeJur = item.TypeJuridiction ?? string.Empty;
                     var canton = item.Canton ?? string.Empty;
-                    var division = item.Division ?? string.Empty;
+                    var jurNum = item.JurNum ?? string.Empty;
+                    var type = item.Type ?? 0;
+                    var jurAnnexe = item.JurAnnexe ?? string.Empty;
 
                     var formattedType = typeJur.Contains('-')
                         ? typeJur.Replace("-", canton)
-                        : $"{typeJur}{canton}";
+                        : $"{typeJur} {canton}";
 
                     return new JuridictionOption(
                         Id: id,
-                        Label: $"{id} - {formattedType}".Trim(),
+                        DisplayName: $"{id} - {formattedType}".Trim(),
                         Canton: canton,
-                        Division: division
+                        JurNum: jurNum,
+                        Type: type,
+                        JurAnnexe: jurAnnexe,
+                        IsActive:true
                     );
                 })
                 .ToList();
