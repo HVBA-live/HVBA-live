@@ -13,8 +13,8 @@ const PoliceScheduleNotificationData = ({
         type="button"
         className={`w-28 py-2 px-3 rounded-md text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
           isConfirmed
-            ? "bg-white border border-[#109648] text-[#109648] hover:bg-emerald-50"
-            : "bg-[#109648] text-white border border-transparent hover:bg-[#0d7d3c]"
+            ? "bg-[#109648] text-white border border-transparent hover:bg-[#0d7d3c]"
+            : "bg-white border border-[#109648] text-[#109648] hover:bg-emerald-50"
         }`}
         onClick={onToggleConfirm}
       >
