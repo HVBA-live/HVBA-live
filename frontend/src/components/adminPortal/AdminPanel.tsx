@@ -16,6 +16,7 @@ import {
 } from "../../api/keycloakAdmin";
 import type { NewUser, UserDetails } from "../../api/keycloakAdmin";
 import CourtSettings from "./CourtSettings";
+import ImportCases from "./ImportCases";
 
 type AdminTab = "manage" | "import" | "courts" | "notifications";
 
@@ -574,6 +575,9 @@ const AdminPanel = () => {
           </>
         )}
 
+        <div className={activeTab == "import" ? "block" : "hidden"}>
+          <ImportCases />
+        </div>
         <div className={activeTab === "courts" ? "block" : "hidden"}>
           <CourtSettings />
         </div>
