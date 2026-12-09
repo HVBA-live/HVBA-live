@@ -114,19 +114,23 @@ export const updateCaseStatus = async (id: number, status: string): Promise<void
   }
 };
 
-export const importCasesCsv = async (file: File): Promise<CsvImportResult> => {
-  const formData = new FormData();
-  formData.append("file", file);
+export const importCasesCsv = async (
+    file: File,
+    registry: string
+  ): Promise<CsvImportResult> => {
+    const formData = new FormData();
+    formData.append("file", file);
+    formData.append("registry", registry);
 
-  const response = await fetch(`${apiUrl}/api/cases/import`, {
-    method: "POST",
-    body: formData,
-  });
+    const response = await fetch(`${apiUrl}/api/cases/import`, {
+      method: "POST",
+      body: formData,
+    });
 
-  if (!response.ok) {
-    const errorData = await response.json().catch(() => null);
-    throw new Error(errorData?.message || `Fout bij importeren CSV: ${response.status}`);
-  }
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => null);
+      throw new Error(errorData?.message || `Fout bij importeren CSV: ${response.status}`);
+    }
 
-  return await response.json();
+    return await response.json();
 };

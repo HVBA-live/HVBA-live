@@ -1,12 +1,51 @@
-import { useRef, useState } from "react";
-import { importCasesCsv, type CsvImportResult } from "../../api/cases"; // pas het relatieve pad aan indien nodig
+import { useEffect, useRef, useState } from "react";
+import { importCasesCsv, type CsvImportResult } from "../../api/cases";
+
+const apiUrl = import.meta.env.VITE_API_URL ?? "http://localhost:5292";
 
 export default function ImportCases() {
   const fileInput = useRef<HTMLInputElement>(null);
+  const [courts, setCourts] = useState<string[]>([]);
+  const [loadingCourts, setLoadingCourts] = useState(true);
+  const [selectedRegistry, setSelectedRegistry] = useState<string>("");
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [result, setResult] = useState<CsvImportResult | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    let ignore = false;
+
+    const loadActiveCourts = async () => {
+      try {
+        const res = await fetch(`${apiUrl}/api/courts`);
+        if (!res.ok) {
+          throw new Error("Kon rechtbanken niet ophalen");
+        }
+        const data: Array<{ displayName: string; isActive: boolean }> = await res.json();
+        const activeNames = data
+          .filter((c) => c.isActive)
+          .map((c) => c.displayName);
+
+        if (!ignore) {
+          setCourts(activeNames);
+        }
+      } catch {
+        if (!ignore) {
+          setErrorMessage("Kon de actieve rechtbanken niet ophalen.");
+        }
+      } finally {
+        if (!ignore) {
+          setLoadingCourts(false);
+        }
+      }
+    };
+
+    loadActiveCourts();
+    return () => {
+      ignore = true;
+    };
+  }, []);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0] ?? null;
@@ -18,19 +57,26 @@ export default function ImportCases() {
   const handleUpload = async () => {
     if (!selectedFile) return;
 
+    if (!selectedRegistry) {
+      setErrorMessage("Selecteer eerst een rechtbank voordat je importeert.");
+      return;
+    }
+
     setIsUploading(true);
     setErrorMessage(null);
     setResult(null);
 
     try {
-      const importResult = await importCasesCsv(selectedFile);
+      const importResult = await importCasesCsv(selectedFile, selectedRegistry);
       setResult(importResult);
       setSelectedFile(null);
       if (fileInput.current) {
         fileInput.current.value = "";
       }
     } catch (err) {
-      setErrorMessage(err instanceof Error ? err.message : "Onbekende fout bij het importeren.");
+      setErrorMessage(
+        err instanceof Error ? err.message : "Onbekende fout bij het importeren."
+      );
     } finally {
       setIsUploading(false);
     }
@@ -49,8 +95,37 @@ export default function ImportCases() {
           CSV Import
         </h2>
 
+        <div className="mb-5">
+          <label
+            htmlFor="import-court-select"
+            className="mb-2 block text-sm font-semibold text-[#07376c]"
+          >
+            Rechtbank / Griffie
+          </label>
+          <select
+            id="import-court-select"
+            disabled={loadingCourts}
+            value={selectedRegistry}
+            onChange={(e) => {
+              setSelectedRegistry(e.target.value);
+              setErrorMessage(null);
+              setResult(null);
+            }}
+            className="h-11 w-full rounded-md border border-[#d7e1ed] bg-white px-3 text-sm font-normal text-[#174575] focus:border-[#006db3] focus:outline-none disabled:opacity-60"
+          >
+            <option value="">
+              {loadingCourts ? "Rechtbanken laden..." : "-- Kies een rechtbank --"}
+            </option>
+            {courts.map((courtName) => (
+              <option key={courtName} value={courtName}>
+                {courtName}
+              </option>
+            ))}
+          </select>
+        </div>
+
         <p className="mb-3 text-sm text-[#5d789c]">
-          Upload een CSV bestand met puntkomma (;) gescheiden velden:
+          Upload een CSV bestand met puntkomma (;) gescheiden velden (bestaande zaken worden bijgewerkt, nieuwe toegevoegd):
         </p>
 
         <ul className="mb-4.5 list-disc pl-5 text-sm leading-[1.75] text-[#5d789c]">
@@ -100,7 +175,7 @@ export default function ImportCases() {
           <div className="mt-4 flex justify-end">
             <button
               type="button"
-              disabled={isUploading}
+              disabled={isUploading || !selectedRegistry}
               onClick={handleUpload}
               className="cursor-pointer rounded-md bg-[#006db3] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#005792] disabled:cursor-not-allowed disabled:opacity-60"
             >
@@ -118,7 +193,7 @@ export default function ImportCases() {
         {result && (
           <div className="mt-4 rounded-md border border-green-200 bg-green-50 p-3 text-sm text-green-800">
             <p className="font-semibold">
-              Import voltooid: {result.totalProcessed} zaken verwerkt ({result.created} nieuw, {result.updated} bijgewerkt).
+              Import voltooid voor {selectedRegistry}: {result.totalProcessed} zaken verwerkt ({result.created} nieuw, {result.updated} bijgewerkt).
             </p>
             {result.errors.length > 0 && (
               <ul className="mt-2 list-disc pl-5 text-xs text-amber-800">
