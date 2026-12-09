@@ -4,7 +4,9 @@ import type { CaseItem } from "../api/cases";
 
 const apiUrl = import.meta.env.VITE_API_URL;
 
-export const useCaseStatusUpdates = (setSessions: Dispatch<SetStateAction<CaseItem[]>>) => {
+export const useCaseStatusUpdates = (
+  setSessions: Dispatch<SetStateAction<CaseItem[]>>,
+) => {
   useEffect(() => {
     const connection = new signalR.HubConnectionBuilder()
       .withUrl(`${apiUrl}/hubs/cases`)
@@ -14,34 +16,57 @@ export const useCaseStatusUpdates = (setSessions: Dispatch<SetStateAction<CaseIt
     // Statuswijziging van een zaak
     connection.on("CaseStatusChanged", (id: number, status: string) => {
       setSessions((current) =>
-        current.map((session) => (session.id === id ? { ...session, status } : session))
+        current.map((session) =>
+          session.id === id ? { ...session, status } : session,
+        ),
       );
     });
 
     // Live update van het aantal abonnees (voor Judge Portal)
-    connection.on("CaseSubscriptionChanged", (id: number, subscriberCount: number) => {
-      setSessions((current) =>
-        current.map((session) =>
-          session.id === id ? { ...session, subscriberCount } : session
-        )
-      );
-    });
+    connection.on(
+      "CaseSubscriptionChanged",
+      (id: number, subscriberCount: number) => {
+        setSessions((current) =>
+          current.map((session) =>
+            session.id === id ? { ...session, subscriberCount } : session,
+          ),
+        );
+      },
+    );
 
     // Live update van de politiebevestiging (OK-knop)
-    connection.on("CasePoliceConfirmed", (id: number, isPoliceConfirmed: boolean) => {
-      setSessions((current) =>
-        current.map((session) =>
-          session.id === id ? { ...session, isPoliceConfirmed } : session
-        )
-      );
-    });
+    connection.on(
+      "CasePoliceConfirmed",
+      (id: number, isPoliceConfirmed: boolean) => {
+        setSessions((current) =>
+          current.map((session) =>
+            session.id === id ? { ...session, isPoliceConfirmed } : session,
+          ),
+        );
+      },
+    );
+
+    connection.on(
+      "CaseLateReasonAdded",
+      (id: number, lateReason: string, lateReasonAt: string) => {
+        setSessions((current) =>
+          current.map((session) =>
+            session.id === id
+              ? { ...session, lateReason, lateReasonAt }
+              : session,
+          ),
+        );
+      },
+    );
 
     connection.on("CasesUpdated", (updatedCases: CaseItem[]) => {
       setSessions((current) =>
         updatedCases.map((updated) => {
           const existing = current.find((session) => session.id === updated.id);
-          return existing ? { ...updated, isSubscribed: existing.isSubscribed } : updated;
-        })
+          return existing
+            ? { ...updated, isSubscribed: existing.isSubscribed }
+            : updated;
+        }),
       );
     });
 
