@@ -1,11 +1,18 @@
 import type { User } from "oidc-client-ts";
 import type { UserRole } from "../types";
 
-const rolePriority: UserRole[] = ["admin", "justitie", "politie", "gebruiker"];
+const rolePriority: UserRole[] = [
+  "admin",
+  "justitie",
+  "griffie",
+  "politie",
+  "gebruiker",
+];
 
 export const homePathPerRole: Record<UserRole, string> = {
   admin: "/admin",
   justitie: "/judge",
+  griffie: "/griffie",
   politie: "/police",
   gebruiker: "/user",
 };

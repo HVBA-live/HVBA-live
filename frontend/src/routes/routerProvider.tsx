@@ -8,6 +8,7 @@ import AdminPortal from "../pages/adminPortal";
 import PolicePortal from "../pages/policePortal";
 import RequireAuth from "../auth/RequireAuth";
 import NotFoundPage from "../pages/not-found";
+import GriffiePortal from "../pages/griffiePortal";
 
 const Root = () => {
   return (
@@ -54,6 +55,14 @@ const router = createBrowserRouter([
             element: (
               <RequireAuth allowedRoles={["politie"]}>
                 <PolicePortal />
+              </RequireAuth>
+            ),
+          },
+          {
+            path: "griffie",
+            element: (
+              <RequireAuth allowedRoles={["griffie"]}>
+                <GriffiePortal />
               </RequireAuth>
             ),
           },

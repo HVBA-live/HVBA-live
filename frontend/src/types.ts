@@ -1,5 +1,14 @@
-export type UserRole = "admin" | "justitie" | "gebruiker" | "politie";
-export type SessionStatus = "Bezig" | "Start binnenkort" | "Gepland" | "Afgehandeld";
+export type UserRole =
+  | "admin"
+  | "justitie"
+  | "gebruiker"
+  | "politie"
+  | "griffie";
+export type SessionStatus =
+  | "Bezig"
+  | "Start binnenkort"
+  | "Gepland"
+  | "Afgehandeld";
 export type NotificationPreference = "sms" | "whatsapp";
 
 export interface StatusBadgeProps {
@@ -46,4 +55,9 @@ export interface Agent {
   lastLogin?: string;
 }
 
-export const sessionStatuses: SessionStatus[] = ["Gepland", "Start binnenkort", "Bezig", "Afgehandeld"];
+export const sessionStatuses: SessionStatus[] = [
+  "Gepland",
+  "Start binnenkort",
+  "Bezig",
+  "Afgehandeld",
+];

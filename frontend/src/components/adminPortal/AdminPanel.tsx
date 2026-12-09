@@ -34,6 +34,7 @@ interface AdminUser {
 const roleLabels: Record<UserRole, string> = {
   admin: "Admin",
   justitie: "Justitie",
+  griffie: "Griffie",
   politie: "Politie",
   gebruiker: "Gebruiker",
 };
@@ -41,6 +42,7 @@ const roleLabels: Record<UserRole, string> = {
 const roleColors: Record<UserRole, string> = {
   admin: "border-[#e5c7ff] bg-[#f3e5ff] text-[#8b00e8]",
   justitie: "border-[#b7d5ff] bg-[#e0edff] text-[#0053d6]",
+  griffie: "border-[#fbcfe8] bg-[#fce7f3] text-[#be185d]",
   politie: "border-[#fde68a] bg-[#fef3c7] text-[#b45309]",
   gebruiker: "border-[#a7f3c4] bg-[#dcfce7] text-[#008044]",
 };
