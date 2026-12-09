@@ -18,7 +18,10 @@ public class CsvImportService
         _store = store;
     }
 
-    public async Task<CsvImportResult> ImportCsvAsync(Stream csvStream, CancellationToken ct = default)
+    public async Task<CsvImportResult> ImportCsvAsync(
+        Stream csvStream,
+        string? defaultRegistry = null,
+        CancellationToken ct = default)
     {
         var errors = new List<string>();
         var importedCases = new List<CaseDto>();
@@ -70,7 +73,6 @@ public class CsvImportService
             rowIndex = 1;
         }
 
-        int nextId = 1;
         while (await csv.ReadAsync())
         {
             ct.ThrowIfCancellationRequested();
@@ -82,15 +84,17 @@ public class CsvImportService
             string determinationCode;
             string caseNumber;
             string status;
+            string registry;
 
             if (hasHeader)
             {
                 chamber = GetFieldByAliases(csv, "Chamber", "Kamer");
                 rawDate = GetFieldByAliases(csv, "Date", "Datum");
                 hour = GetFieldByAliases(csv, "Hour", "Uur", "Tijd");
-                determinationCode = GetFieldByAliases(csv, "DeterminationCode", "Bepalingscode", "Code");
+                determinationCode = GetFieldByAliases(csv, "DeterminationCode", "Bepalingscode", "Vaststellingscode", "Code");
                 caseNumber = GetFieldByAliases(csv, "CaseNumber", "Rolnummer", "Zaaknummer");
                 status = GetFieldByAliases(csv, "Status");
+                registry = GetFieldByAliases(csv, "Registry", "Griffie", "Rechtbank");
             }
             else
             {
@@ -100,6 +104,17 @@ public class CsvImportService
                 determinationCode = GetFieldSafe(csv, 3);
                 caseNumber = GetFieldSafe(csv, 4);
                 status = GetFieldSafe(csv, 5);
+                registry = GetFieldSafe(csv, 6);
+            }
+
+            var effectiveRegistry = !string.IsNullOrWhiteSpace(registry)
+                ? registry
+                : (defaultRegistry ?? string.Empty).Trim();
+
+            if (string.IsNullOrWhiteSpace(effectiveRegistry))
+            {
+                errors.Add($"Rij {rowIndex}: Rechtbank (Registry) ontbreekt.");
+                continue;
             }
 
             if (string.IsNullOrWhiteSpace(caseNumber))
@@ -108,8 +123,12 @@ public class CsvImportService
                 continue;
             }
 
-            if (!DateOnly.TryParseExact(rawDate, new[] { "yyyy-MM-dd", "dd/MM/yyyy", "d/M/yyyy", "dd-MM-yyyy", "d-M-yyyy" },
-                CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsedDate))
+            if (!DateOnly.TryParseExact(
+                    rawDate,
+                    new[] { "yyyy-MM-dd", "dd/MM/yyyy", "d/M/yyyy", "dd-MM-yyyy", "d-M-yyyy" },
+                    CultureInfo.InvariantCulture,
+                    DateTimeStyles.None,
+                    out var parsedDate))
             {
                 errors.Add($"Rij {rowIndex} ({caseNumber}): Ongeldige datum '{rawDate}'.");
                 continue;
@@ -117,27 +136,52 @@ public class CsvImportService
 
             importedCases.Add(new CaseDto
             {
-                Id = nextId++,
                 Date = parsedDate.ToString("yyyy-MM-dd"),
                 Hour = hour,
                 Chamber = chamber,
                 CaseNumber = caseNumber,
                 DeterminationCode = determinationCode,
-                Status = string.IsNullOrWhiteSpace(status) ? "Gepland" : status
+                Status = string.IsNullOrWhiteSpace(status) ? "Gepland" : status,
+                Registry = effectiveRegistry
             });
         }
 
-        // Alleen vervangen als er minstens één geldige zaak in de CSV stond
+        int createdCount = 0;
+        int updatedCount = 0;
+
+        // Voeg samen op basis van (Registry + CaseNumber + Date) zonder bestaande rechtbanken/crawler-data te wissen
         if (importedCases.Count > 0)
         {
             lock (_store.Cases)
             {
-                _store.Cases.Clear();
-                _store.Cases.AddRange(importedCases);
+                int nextId = _store.Cases.Count > 0 ? _store.Cases.Max(c => c.Id) + 1 : 1;
+
+                foreach (var incoming in importedCases)
+                {
+                    var existing = _store.Cases.FirstOrDefault(c =>
+                        string.Equals(c.Registry, incoming.Registry, StringComparison.OrdinalIgnoreCase) &&
+                        string.Equals(c.CaseNumber, incoming.CaseNumber, StringComparison.OrdinalIgnoreCase) &&
+                        string.Equals(c.Date, incoming.Date, StringComparison.OrdinalIgnoreCase));
+
+                    if (existing is not null)
+                    {
+                        // Update alleen de CSV-gegevens; behoud Id, SubscriberIds, SubscriberEmails, IsPoliceConfirmed en Status
+                        existing.Hour = incoming.Hour;
+                        existing.Chamber = incoming.Chamber;
+                        existing.DeterminationCode = incoming.DeterminationCode;
+                        updatedCount++;
+                    }
+                    else
+                    {
+                        incoming.Id = nextId++;
+                        _store.Cases.Add(incoming);
+                        createdCount++;
+                    }
+                }
             }
         }
 
-        return new CsvImportResult(importedCases.Count, importedCases.Count, 0, errors);
+        return new CsvImportResult(importedCases.Count, createdCount, updatedCount, errors);
     }
 
     private static string DecodeCsvBytes(byte[] bytes)
@@ -155,7 +199,7 @@ public class CsvImportService
 
     private static bool IsHeaderRow(string firstLine, string delimiter)
     {
-        var knownHeaders = new[] { "casenumber", "rolnummer", "zaaknummer", "date", "datum", "chamber", "kamer" };
+        var knownHeaders = new[] { "casenumber", "rolnummer", "zaaknummer", "date", "datum", "chamber", "kamer", "registry", "griffie", "rechtbank" };
         var cols = firstLine.Split(delimiter);
         return cols.Any(c => knownHeaders.Contains(c.Trim().TrimStart('\uFEFF').ToLowerInvariant()));
     }
