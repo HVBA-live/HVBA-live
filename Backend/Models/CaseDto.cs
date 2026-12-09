@@ -13,6 +13,8 @@ namespace HVBA.Backend.Models
         public string Status { get; set; } = "Gepland";               // "Gepland", "Start binnenkort", "Bezig", "Afgehandeld"
         public string Registry {get; set;} = string.Empty;
         public bool IsPoliceConfirmed { get; set; }
+        public string? LateReason { get; set; }
+        public DateTime? LateReasonAt { get; set; }
 
         [JsonIgnore]
         public HashSet<string> SubscriberIds { get; set; } = new();
