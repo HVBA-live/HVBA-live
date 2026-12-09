@@ -44,7 +44,7 @@ builder.Services.AddScoped<CsvImportService>();
 builder.Services.AddScoped<IEmailService, EmailService>();
 var allowedOrigins = new[]
 {
-    "http://localhost:5174",
+    "http://localhost:5173",
     "http://localhost:5174",                  
     "https://hvba-live.programmeren-ap.be"   
 };

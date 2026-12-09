@@ -61,7 +61,10 @@ namespace HVBA.Backend.Controllers
         [HttpPost("juridictions")]
         public async Task<ActionResult> PostJuridictions(List<CourtDto> courts)
         {
+            _logger.LogInformation(courts.ToString());
+
             _courtStore.AllCourts = courts;
+
             var cases = await _justiceService.GetCasesForDateAsync(DateTime.Today);
 
             if (cases.Count > 0)
@@ -74,11 +77,10 @@ namespace HVBA.Backend.Controllers
 
                 await SendVisibleCasesAsync();
             }
-            return CreatedAtRoute(
-                "GetCourts",
-                new{},
-                courts
-            );
+
+            _logger.LogInformation("Manuele import via admin: {Count} zaken", cases.Count);
+
+            return Ok(new { count = cases.Count });
         }
 
         [HttpPost("active/{id}")]

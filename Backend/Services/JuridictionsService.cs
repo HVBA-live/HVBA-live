@@ -43,10 +43,11 @@ public class JuridictionsService : IJuridictionsService
                     var jurNum = item.JurNum ?? string.Empty;
                     var type = item.Type ?? 0;
                     var jurAnnexe = item.JurAnnexe ?? string.Empty;
+                    var stad = item.Stad ?? string.Empty;
 
                     var formattedType = typeJur.Contains('-')
-                        ? typeJur.Replace("-", canton)
-                        : $"{typeJur} {canton}";
+                        ? typeJur.Replace("-", stad)
+                        : $"{typeJur} {stad}";
 
                     return new JuridictionOption(
                         Id: id,

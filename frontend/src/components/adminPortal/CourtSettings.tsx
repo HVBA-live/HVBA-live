@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useFetch } from "../../hooks/useFetch";
 import {activateCourt,deactivateCourt,getCourts,importCourtsNow,type Court,} from "../../api/courts";
+import type { Type } from "lucide-react";
 
 export default function CourtSettings() {
   const [q,setQ] = useState("");
@@ -38,8 +39,10 @@ export default function CourtSettings() {
 
   const setActive = (id: string, isActive: boolean) => {
     setCourts((current) =>
-      current.map((court) => (court.id === id ? { ...court, isActive } : court))
+      current.map((court) => (court.id === id ? {...court,isActive:isActive} : court))
     );
+    console.log(`id:${id}`)
+    console.log(`set:${isActive}`)
   };
 
   const handleActivate = async (id: string) => {
@@ -98,8 +101,18 @@ export default function CourtSettings() {
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify(courts), // Zet JS-object om naar JSON-tekst
-      });
+        body: JSON.stringify(
+          courts.map((e) => ({
+            Id: e.id,
+            DisplayName: e.displayName,
+            Canton: e.canton,
+            IsActive: e.isActive,
+            JurAnnexe: e.jurAnnexe,
+            JurNum: e.jurNum,
+            Type: Number(e.type), // Zorg dat dit een getal is (zie punt 2)
+          }))
+  ), // <-- sluit JSON.stringify
+});
 
       if (!response.ok) {
         throw new Error(`Foutmelding: ${response.status}`);
@@ -107,10 +120,17 @@ export default function CourtSettings() {
 
       await response.json();
       setSubmit('Succesvol opgeslagen!');
+      const result = await getCourts();
+      setCourts(result);
+
     } catch (error) {
       setSubmit('Er ging iets mis bij het versturen.');
       console.error(error);
     }
+  }
+
+  const deleteCourt = (i:number)=>{
+    setCourts(courts.toSpliced(i,1));
   }
 
   return (
@@ -121,7 +141,7 @@ export default function CourtSettings() {
         type="text"
         value={q}
         onChange={(e) => setQ(e.target.value)}
-        placeholder="Zoek..."
+        placeholder="Gelieve 3 of meer karakters in te voegen"
         className="w-full rounded border px-3 py-2"
       />
 
@@ -163,11 +183,14 @@ export default function CourtSettings() {
         <section className="rounded-lg border border-[#d8e2ef] bg-white p-4 shadow-sm">
           <h3 className="mb-3 font-semibold">Mail ({available.length})</h3>
           <ul className="max-h-96 overflow-y-auto">
-            {available.map((court) => (
+            {available.map((court,i) => (
               <li
                 key={court.id}
                 className="flex items-center justify-between gap-2 border-b border-gray-100 py-2 text-sm"
               >
+                <button onClick={()=>deleteCourt(i)} className="text-red-600 p-2.5 cursor-pointer rounded-md hover:bg-red-700 hover:text-white">
+                X
+                </button>
                 <span>
                   {court.displayName}{" "}
                   <span className={court.caseCount === 0 ? "text-gray-400" : "text-[#5d789c]"}>
@@ -191,7 +214,7 @@ export default function CourtSettings() {
         <section className="rounded-lg border border-[#d8e2ef] bg-white p-4 shadow-sm">
           <h3 className="mb-3 font-semibold">Crawlen ({active.length})</h3>
           <ul className="max-h-96 overflow-y-auto">
-            {active.map((court) => (
+            {active.map((court,i) => (
               <li
                 key={court.id}
                 className="flex items-center justify-between gap-2 border-b border-gray-100 py-2 text-sm"
@@ -199,7 +222,7 @@ export default function CourtSettings() {
                 <button
                   type="button"
                   onClick={() => handleDeactivate(court.id)}
-                  className="shrink-0 cursor-pointer rounded-md border border-gray-300 px-3 py-1 hover:bg-gray-100"
+                  className="shrink-0 cursor-pointer rounded-md bg-[#006db3] px-3 py-1 text-white hover:bg-[#005792]"
                   title="Verbergen"
                 >
                   ←
@@ -210,20 +233,23 @@ export default function CourtSettings() {
                     ({court.caseCount} zaken)
                   </span>
                 </span>
+                <button onClick={()=>deleteCourt(i)} className="text-red-600 p-2.5 cursor-pointer rounded-md hover:bg-red-700 hover:text-white">
+                X
+                </button>
               </li>
             ))}
           </ul>
         </section>
       </div>
 
-      <section>
+      <section className="mt-4">
           <button
           type="button"
-          disabled={isImporting}
+          disabled={submit==="Bezig met versturen..."}
           onClick={handleSubmit}
-          className="cursor-pointer rounded-md bg-[#006db3] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#005792] disabled:cursor-not-allowed disabled:opacity-60"
+          className=" cursor-pointer rounded-md bg-[#006db3] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#005792] disabled:cursor-not-allowed disabled:opacity-60"
         >
-          Save
+          {submit===""?"Save":submit}
           </button> 
       </section>
 
