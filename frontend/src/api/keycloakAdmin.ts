@@ -5,6 +5,7 @@ const baseUrl = `${import.meta.env.VITE_KEYCLOAK_URL}/admin/realms/${import.meta
 export const hvbaRoles: UserRole[] = [
   "admin",
   "justitie",
+  "griffie",
   "politie",
   "gebruiker",
 ];
