@@ -1,5 +1,10 @@
 import JudgeScheduleTableRow from "./JudgeScheduleTableRow";
-import type { CaseItem } from "../../../../api/cases";
+import {
+  getCases,
+  updateCaseStatus,
+  type CaseItem,
+} from "../../../../api/cases";
+import { useCaseStatusUpdates } from "../../../../hooks/useCaseStatusUpdates";
 
 interface JudgeScheduleTbodyProps {
   sessions: CaseItem[];
@@ -10,17 +15,57 @@ interface JudgeScheduleTbodyProps {
 }
 
 const JudgeScheduleTbody = ({
-  sessions,
-  error,
   selectedChamber,
   selectedRegistry,
-  onStatusChange,
 }: JudgeScheduleTbodyProps) => {
+  const [sessions, setSessions] = useState<CaseItem[]>([]);
+  const [error, setError] = useState<string | null>(null);
+
+  useCaseStatusUpdates(setSessions);
+
+  useEffect(() => {
+    let ignore = false;
+
+    const fetchFunction = async () => {
+      try {
+        const cases = await getCases();
+        if (!ignore) {
+          setSessions(cases);
+        }
+      } catch (err) {
+        if (!ignore) {
+          setError(err instanceof Error ? err.message : "Onbekende fout");
+        }
+      }
+    };
+
+    fetchFunction();
+
+    return () => {
+      ignore = true;
+    };
+  }, []);
+
+  const handleStatusChange = async (id: number, status: string) => {
+    try {
+      await updateCaseStatus(id, status);
+
+      setSessions((current) =>
+        current.map((session) =>
+          session.id === id ? { ...session, status } : session,
+        ),
+      );
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Onbekende fout");
+    }
+  };
+
+  // Filteren op griffie en kamer
   const filtered = sessions
     .filter((session) => session.registry === selectedRegistry)
     .filter(
       (session) =>
-        selectedChamber === "all" || session.chamber === selectedChamber
+        selectedChamber === "all" || session.chamber === selectedChamber,
     );
 
   if (error) {
@@ -68,7 +113,9 @@ const JudgeScheduleTbody = ({
             status={session.status}
             subscriberCount={session.subscriberCount}
             isPoliceConfirmed={session.isPoliceConfirmed}
-            onStatusChange={onStatusChange}
+            lateReason={session.lateReason}
+            lateReasonAt={session.lateReasonAt}
+            onStatusChange={handleStatusChange}
           />
         );
       })}

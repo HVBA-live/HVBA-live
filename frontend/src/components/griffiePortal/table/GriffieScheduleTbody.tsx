@@ -1,17 +1,12 @@
 import { useEffect, useState } from "react";
 import GriffieScheduleTableRow from "./GriffieScheduleTableRow";
-import { getCases, type CaseItem } from "../../../api/cases";
+import { getCases, sendLateReason, type CaseItem } from "../../../api/cases";
 import { useCaseStatusUpdates } from "../../../hooks/useCaseStatusUpdates";
 
 interface GriffieScheduleTbodyProps {
   selectedChamber: string;
   selectedRegistry: string;
 }
-
-// waar dit naartoe moet is nog niet beslist, later vervangen door een API-call
-const sendLateReason = async (caseId: number, reason: string) => {
-  console.log("Reden te laat", caseId, reason);
-};
 
 const GriffieScheduleTbody = ({
   selectedChamber,
@@ -20,7 +15,6 @@ const GriffieScheduleTbody = ({
   const [sessions, setSessions] = useState<CaseItem[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [openFor, setOpenFor] = useState<number | null>(null);
-  const [sentIds, setSentIds] = useState<number[]>([]);
 
   useCaseStatusUpdates(setSessions);
 
@@ -48,8 +42,12 @@ const GriffieScheduleTbody = ({
   }, []);
 
   const handleSendReason = async (caseId: number, reason: string) => {
-    await sendLateReason(caseId, reason);
-    setSentIds((current) => [...current, caseId]);
+    const result = await sendLateReason(caseId, reason);
+    setSessions((current) =>
+      current.map((session) =>
+        session.id === caseId ? { ...session, ...result } : session,
+      ),
+    );
     setOpenFor(null);
   };
 
@@ -101,8 +99,10 @@ const GriffieScheduleTbody = ({
             caseNumber={session.caseNumber}
             determinationCode={session.determinationCode}
             status={session.status}
+            lateReason={session.lateReason}
+            lateReasonAt={session.lateReasonAt}
             isOpen={openFor === session.id}
-            isSent={sentIds.includes(session.id)}
+            isSent={Boolean(session.lateReason)}
             onToggle={() =>
               setOpenFor(openFor === session.id ? null : session.id)
             }

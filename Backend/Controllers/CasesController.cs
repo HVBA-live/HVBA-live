@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.SignalR;
 namespace HVBA.Backend.Controllers
 {
     public record SubscriptionRequestDto(string? UserId, string? Email);
+    public record LateReasonRequestDto(string? Reason);
 
     [ApiController]
     [Route("api/cases")]
@@ -72,6 +73,8 @@ namespace HVBA.Backend.Controllers
                     Status = c.Status,
                     Registry = c.Registry,
                     IsPoliceConfirmed = c.IsPoliceConfirmed,
+                    LateReason = c.LateReason,
+                    LateReasonAt = c.LateReasonAt,
                     SubscriberIds = c.SubscriberIds,
                     IsSubscribed = !string.IsNullOrEmpty(currentUserId) && c.SubscriberIds.Contains(currentUserId)
                 });
@@ -144,6 +147,37 @@ namespace HVBA.Backend.Controllers
                 caseFromStore.IsPoliceConfirmed);
 
             return Ok(new { isPoliceConfirmed = caseFromStore.IsPoliceConfirmed });
+        }
+
+        [HttpPost("{caseId:int}/late-reason")]
+        public async Task<IActionResult> SetLateReason(int caseId, [FromBody] LateReasonRequestDto request)
+        {
+            var reason = request.Reason?.Trim();
+
+            if (string.IsNullOrWhiteSpace(reason) || reason.Length > 500)
+            {
+                return BadRequest(new { message = "De reden moet tussen 1 en 500 tekens lang zijn." });
+            }
+
+            var caseFromStore = _dataStore.Cases.FirstOrDefault(c => c.Id == caseId);
+
+            if (caseFromStore is null)
+            {
+                return NotFound();
+            }
+
+            caseFromStore.LateReason = reason;
+            caseFromStore.LateReasonAt = DateTime.UtcNow;
+
+            _logger.LogInformation("Reden te laat doorgegeven van zaak");
+
+            await _hubContext.Clients.All.SendAsync(
+                "CaseLateReasonAdded",
+                caseId,
+                caseFromStore.LateReason,
+                caseFromStore.LateReasonAt);
+
+            return Ok(new { lateReason = caseFromStore.LateReason, lateReasonAt = caseFromStore.LateReasonAt });
         }
 
         [HttpPost("import")]

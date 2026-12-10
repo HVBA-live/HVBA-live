@@ -7,6 +7,8 @@ export interface CaseItem extends ScheduleTableRowProps {
   subscriberCount: number;
   isSubscribed: boolean;
   isPoliceConfirmed: boolean;
+  lateReason?: string | null;
+  lateReasonAt?: string | null;
 }
 
 export interface SubscriptionToggleResult {
@@ -25,7 +27,7 @@ const apiUrl = import.meta.env.VITE_API_URL;
 
 export const getCases = async (
   userId?: string,
-  accessToken?: string
+  accessToken?: string,
 ): Promise<CaseItem[]> => {
   try {
     const query = userId ? `?userId=${encodeURIComponent(userId)}` : "";
@@ -51,7 +53,7 @@ export const toggleCaseSubscription = async (
   caseId: number,
   userId?: string,
   accessToken?: string,
-  email?: string
+  email?: string,
 ): Promise<SubscriptionToggleResult> => {
   try {
     const headers: HeadersInit = {
@@ -79,12 +81,15 @@ export const toggleCaseSubscription = async (
 };
 
 export const togglePoliceConfirmation = async (
-  caseId: number
+  caseId: number,
 ): Promise<{ isPoliceConfirmed: boolean }> => {
   try {
-    const response = await fetch(`${apiUrl}/api/cases/${caseId}/police-confirm`, {
-      method: "POST",
-    });
+    const response = await fetch(
+      `${apiUrl}/api/cases/${caseId}/police-confirm`,
+      {
+        method: "POST",
+      },
+    );
 
     if (!response.ok) {
       throw new Error(`Fout bij politiebevestiging: ${response.status}`);
@@ -97,7 +102,32 @@ export const togglePoliceConfirmation = async (
   }
 };
 
-export const updateCaseStatus = async (id: number, status: string): Promise<void> => {
+export const sendLateReason = async (
+  caseId: number,
+  reason: string,
+): Promise<{ lateReason: string; lateReasonAt: string }> => {
+  try {
+    const response = await fetch(`${apiUrl}/api/cases/${caseId}/late-reason`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ reason }),
+    });
+
+    if (!response.ok) {
+      throw new Error(`Fout bij doorgeven reden: ${response.status}`);
+    }
+
+    return await response.json();
+  } catch (error) {
+    console.error("sendLateReason mislukt:", error);
+    throw new Error("Kan de reden niet doorgeven. Draait de backend?");
+  }
+};
+
+export const updateCaseStatus = async (
+  id: number,
+  status: string,
+): Promise<void> => {
   try {
     const response = await fetch(`${apiUrl}/api/cases/${id}/status`, {
       method: "PATCH",
@@ -115,22 +145,24 @@ export const updateCaseStatus = async (id: number, status: string): Promise<void
 };
 
 export const importCasesCsv = async (
-    file: File,
-    registry: string
-  ): Promise<CsvImportResult> => {
-    const formData = new FormData();
-    formData.append("file", file);
-    formData.append("registry", registry);
+  file: File,
+  registry: string,
+): Promise<CsvImportResult> => {
+  const formData = new FormData();
+  formData.append("file", file);
+  formData.append("registry", registry);
 
-    const response = await fetch(`${apiUrl}/api/cases/import`, {
-      method: "POST",
-      body: formData,
-    });
+  const response = await fetch(`${apiUrl}/api/cases/import`, {
+    method: "POST",
+    body: formData,
+  });
 
-    if (!response.ok) {
-      const errorData = await response.json().catch(() => null);
-      throw new Error(errorData?.message || `Fout bij importeren CSV: ${response.status}`);
-    }
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => null);
+    throw new Error(
+      errorData?.message || `Fout bij importeren CSV: ${response.status}`,
+    );
+  }
 
-    return await response.json();
+  return await response.json();
 };

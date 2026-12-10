@@ -6,10 +6,13 @@ import PoliceScheduleDeterminationCodeData from "../../policePortal/table/tbodyT
 import PoliceScheduleStatusData from "../../policePortal/table/tbodyTable/PoliceScheduleStatusData";
 import GriffieScheduleReasonData from "./GriffieScheduleReasonData";
 import LateReasonForm from "./LateReasonForm";
+import LateReasonRow from "../../cases/LateReasonRow";
 import type { ScheduleTableRowProps } from "../../../types";
 
 interface GriffieScheduleTableRowProps extends ScheduleTableRowProps {
   rowNumber: number;
+  lateReason?: string | null;
+  lateReasonAt?: string | null;
   isOpen: boolean;
   isSent: boolean;
   onToggle: () => void;
@@ -30,6 +33,8 @@ const GriffieScheduleTableRow = ({
   caseNumber,
   determinationCode,
   status,
+  lateReason,
+  lateReasonAt,
   isOpen,
   isSent,
   onToggle,
@@ -52,6 +57,13 @@ const GriffieScheduleTableRow = ({
           onToggle={onToggle}
         />
       </tr>
+      {lateReason && (
+        <LateReasonRow
+          colSpan={7}
+          reason={lateReason}
+          reasonAt={lateReasonAt}
+        />
+      )}
       {isOpen && (
         <tr className="border-b border-gray-100 bg-gray-50">
           <td colSpan={7} className="px-4 py-3">
