@@ -5,6 +5,7 @@ import {
   type CaseItem,
 } from "../../../../api/cases";
 import { useCaseStatusUpdates } from "../../../../hooks/useCaseStatusUpdates";
+import { useState, useEffect } from "react";
 
 interface JudgeScheduleTbodyProps {
   sessions: CaseItem[];
