@@ -102,194 +102,223 @@ export default function ImportCases() {
 
   return (
     <div className="w-full font-[Arial,Helvetica,sans-serif] text-[#07376c]">
-      <h2 className="mt-5 mb-4.5 flex items-center gap-2.5 text-base font-semibold sm:text-lg">
-        <span className="text-2xl text-[#0072b7]">⇧</span>
+      <h2 className="mt-5 mb-4 flex items-center gap-2 text-base font-bold text-[#07376c] sm:text-[17px]">
+        <svg
+          className="h-5 w-5 text-[#006db3]"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          aria-hidden="true"
+        >
+          <path d="M12 16V4m0 0-4 4m4-4 4 4" />
+          <path d="M4 17v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2" />
+        </svg>
         Importeer zaken
       </h2>
 
-      <section className="rounded-lg border border-[#d8e2ef] bg-white p-4.5 shadow-sm sm:p-6">
-        <h2 className="mb-5.5 flex items-center gap-2.5 text-xl font-semibold sm:text-[23px]">
-          <span className="text-[25px]">⇧</span>
-          CSV Import
-        </h2>
+      <div className="flex flex-col gap-4">
+        {/* Kaart 1: Importmethode in exact dezelfde stijl als "Wanneer notificaties versturen?" */}
+        <section className="rounded-lg border border-[#d8e2ef] bg-white p-5 sm:p-6">
+          <h3 className="mb-4.5 text-lg font-bold text-[#07376c] sm:text-[19px]">
+            Hoe wil je de CSV verwerken?
+          </h3>
 
-        <div className="mb-5">
-          <label
-            htmlFor="import-court-select"
-            className="mb-2 block text-sm font-semibold text-[#07376c]"
-          >
-            Rechtbank / Griffie
-          </label>
-          <select
-            id="import-court-select"
-            disabled={loadingCourts}
-            value={selectedRegistry}
-            onChange={(e) => {
-              setSelectedRegistry(e.target.value);
-              setErrorMessage(null);
-              setResult(null);
-            }}
-            className="h-11 w-full rounded-md border border-[#d7e1ed] bg-white px-3 text-sm font-normal text-[#174575] focus:border-[#006db3] focus:outline-none disabled:opacity-60"
-          >
-            <option value="">
-              {loadingCourts ? "Rechtbanken laden..." : "-- Kies een rechtbank --"}
-            </option>
-            {courts.map((court) => (
-              <option key={court.value} value={court.value}>
-                {court.label}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div className="mb-5">
-          <span className="mb-2 block text-sm font-semibold text-[#07376c]">
-            Importmethode
-          </span>
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-            <label
-              className={`flex cursor-pointer items-start gap-2.5 rounded-md border p-3 text-sm transition-colors ${
-                importMode === "append"
-                  ? "border-[#006db3] bg-[#f0f7ff]"
-                  : "border-[#d7e1ed] bg-white hover:bg-[#f8fbff]"
-              }`}
-            >
-              <input
-                type="radio"
-                name="importMode"
-                value="append"
-                checked={importMode === "append"}
-                onChange={() => setImportMode("append")}
-                className="mt-0.5 accent-[#006db3]"
-              />
-              <div>
-                <div className="font-semibold text-[#07376c]">
-                  Toevoegen / samenvoegen
-                </div>
-                <div className="text-xs text-[#5d789c]">
-                  Voegt nieuwe zaken toe en werkt bestaande bij. Behoudt gecrawlde zaken en abonnees.
-                </div>
-              </div>
-            </label>
-
-            <label
-              className={`flex cursor-pointer items-start gap-2.5 rounded-md border p-3 text-sm transition-colors ${
-                importMode === "replace"
-                  ? "border-[#d97706] bg-[#fffbeb]"
-                  : "border-[#d7e1ed] bg-white hover:bg-[#f8fbff]"
-              }`}
-            >
-              <input
-                type="radio"
-                name="importMode"
-                value="replace"
-                checked={importMode === "replace"}
-                onChange={() => setImportMode("replace")}
-                className="mt-0.5 accent-[#d97706]"
-              />
-              <div>
-                <div className="font-semibold text-[#07376c]">
-                  Bestaande data vervangen
-                </div>
-                <div className="text-xs text-[#5d789c]">
-                  Wist eerst de huidige zaken van deze rechtbank en vervangt ze door dit bestand.
-                </div>
-              </div>
-            </label>
-          </div>
-        </div>
-
-        <p className="mb-3 text-sm text-[#5d789c]">
-          Upload een CSV bestand met puntkomma (;) gescheiden velden:
-        </p>
-
-        <ul className="mb-4.5 list-disc pl-5 text-sm leading-[1.75] text-[#5d789c]">
-          <li className="pl-px">Kamer (bijv. B4E3)</li>
-          <li className="pl-px">Datum (DD-MM-YYYY formaat)</li>
-          <li className="pl-px">Uur (HH:MM formaat)</li>
-          <li className="pl-px">Code van vaststelling</li>
-          <li className="pl-px">Rolnummer</li>
-        </ul>
-
-        <input
-          ref={fileInput}
-          type="file"
-          accept=".csv,text/csv"
-          hidden
-          onChange={handleFileChange}
-        />
-
-        <button
-          type="button"
-          className="flex min-h-25 w-full cursor-pointer flex-col items-center justify-center gap-2.25 rounded-lg border-2 border-dashed border-[#e6edf6] bg-white p-4 text-sm font-semibold transition-colors hover:border-[#006db3] hover:bg-[#f8fbff] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#006db3] sm:min-h-28"
-          onClick={() => fileInput.current?.click()}
-        >
-          <svg
-            width="32"
-            height="32"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            aria-hidden="true"
-            className="text-[#657f9e]"
-          >
-            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z" />
-            <path d="M14 2v6h6M8 13h8M8 17h8" />
-          </svg>
-
-          <span>{selectedFile?.name || "Klik om CSV bestand te selecteren"}</span>
-          {selectedFile && (
-            <small className="text-xs font-normal text-[#607d9d]">
-              Bestand geselecteerd
-            </small>
-          )}
-        </button>
-
-        {selectedFile && (
-          <div className="mt-4 flex justify-end">
+          <div className="flex flex-col gap-3.5">
             <button
               type="button"
-              disabled={isUploading || !selectedRegistry}
+              onClick={() => setImportMode("append")}
+              className="flex cursor-pointer items-center gap-3 text-left"
+            >
+              <span
+                className={`flex h-6 w-6 shrink-0 items-center justify-center rounded border transition-colors ${
+                  importMode === "append"
+                    ? "border-[#006db3] bg-[#006db3] text-white"
+                    : "border-[#c7d5e6] bg-white text-transparent"
+                }`}
+              >
+                <svg
+                  className="h-3.5 w-3.5"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="3"
+                  aria-hidden="true"
+                >
+                  <path d="M5 13l4 4L19 7" />
+                </svg>
+              </span>
+              <span className="text-[13px] font-bold text-[#07376c]">
+                Toevoegen en samenvoegen met bestaande zaken
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setImportMode("replace")}
+              className="flex cursor-pointer items-center gap-3 text-left"
+            >
+              <span
+                className={`flex h-6 w-6 shrink-0 items-center justify-center rounded border transition-colors ${
+                  importMode === "replace"
+                    ? "border-[#006db3] bg-[#006db3] text-white"
+                    : "border-[#c7d5e6] bg-white text-transparent"
+                }`}
+              >
+                <svg
+                  className="h-3.5 w-3.5"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="3"
+                  aria-hidden="true"
+                >
+                  <path d="M5 13l4 4L19 7" />
+                </svg>
+              </span>
+              <span className="text-[13px] font-bold text-[#07376c]">
+                Bestaande zaken van deze rechtbank vervangen
+              </span>
+            </button>
+          </div>
+        </section>
+
+        {/* Info-balk in exact dezelfde stijl als de "Let op:"-balk onder Notificatie instellingen */}
+        <div className="rounded-lg border border-[#d8e2ef] bg-[#f8fafc] px-4 py-3.5 text-xs text-[#5d789c]">
+          <strong className="font-bold text-[#07376c]">Let op:</strong>{" "}
+          {importMode === "append"
+            ? "Nieuwe zaken uit het CSV-bestand worden toegevoegd en bestaande zaken bijgewerkt. Gecrawlde zaken en abonnees blijven behouden."
+            : "Alle huidige zaken van de geselecteerde rechtbank worden eerst gewist en vervangen door dit CSV-bestand."}
+        </div>
+
+        {/* Kaart 2: Rechtbank & CSV-bestand uploaden in exact dezelfde stijl als "E-mail bericht veranderen" */}
+        <section className="rounded-lg border border-[#d8e2ef] bg-white p-5 sm:p-6">
+          <h3 className="mb-4.5 text-lg font-bold text-[#07376c] sm:text-[19px]">
+            CSV bestand importeren
+          </h3>
+
+          <div className="mb-4">
+            <label
+              htmlFor="import-court-select"
+              className="mb-2 block text-[13px] font-bold text-[#07376c]"
+            >
+              Rechtbank / Griffie
+            </label>
+            <select
+              id="import-court-select"
+              disabled={loadingCourts}
+              value={selectedRegistry}
+              onChange={(e) => {
+                setSelectedRegistry(e.target.value);
+                setErrorMessage(null);
+                setResult(null);
+              }}
+              className="h-10.5 w-full rounded-md border border-[#d7e1ed] bg-white px-3 text-[13px] font-normal text-[#07376c] focus:border-[#006db3] focus:outline-none disabled:opacity-60"
+            >
+              <option value="">
+                {loadingCourts
+                  ? "Rechtbanken laden..."
+                  : "Kies een rechtbank"}
+              </option>
+              {courts.map((court) => (
+                <option key={court.value} value={court.value}>
+                  {court.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="mb-2">
+            <span className="mb-2 block text-[13px] font-bold text-[#07376c]">
+              CSV bestand (puntkomma gescheiden)
+            </span>
+
+            <input
+              ref={fileInput}
+              type="file"
+              accept=".csv,text/csv"
+              hidden
+              onChange={handleFileChange}
+            />
+
+            <button
+              type="button"
+              className="flex min-h-24 w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-md border border-dashed border-[#c7d5e6] bg-[#fafcff] p-4 text-[13px] font-semibold text-[#07376c] transition-colors hover:border-[#006db3] hover:bg-[#f0f7ff] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#006db3]"
+              onClick={() => fileInput.current?.click()}
+            >
+              <svg
+                width="26"
+                height="26"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                aria-hidden="true"
+                className="text-[#006db3]"
+              >
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z" />
+                <path d="M14 2v6h6M8 13h8M8 17h8" />
+              </svg>
+
+              <span>
+                {selectedFile?.name || "Klik om een CSV-bestand te selecteren"}
+              </span>
+              {selectedFile && (
+                <span className="text-xs font-normal text-[#5d789c]">
+                  Klaar om te importeren
+                </span>
+              )}
+            </button>
+          </div>
+
+          <p className="mt-2.5 text-xs leading-relaxed text-[#5d789c]">
+            Verwachte kolommen: Kamer (bijv. B4E3) ; Datum (DD-MM-YYYY) ; Uur (HH:MM) ; Vaststellingscode ; Rolnummer
+          </p>
+
+          <div className="mt-3 rounded-md border border-[#e3ebf5] bg-[#f8fafc] px-3.5 py-2.5">
+            <div className="mb-1 text-xs font-bold text-[#07376c]">
+              Voorbeeld CSV formaat:
+            </div>
+            <pre className="m-0 whitespace-pre-wrap break-words font-mono text-xs leading-relaxed text-[#49678b]">
+              {`B4E3;26-09-2025;09:00;747§2 al.3 Ger.W.;2024/AR/1835\nB4E3;26-09-2025;11:30;612§1 Ger.W.;2024/AR/1836`}
+            </pre>
+          </div>
+
+          {errorMessage && (
+            <div className="mt-4 rounded-md border border-[#f3c6c7] bg-[#fff5f5] px-3.5 py-2.5 text-[13px] font-semibold text-[#c92a2a]">
+              {errorMessage}
+            </div>
+          )}
+
+          {result && (
+            <div className="mt-4 rounded-md border border-[#b7e4c7] bg-[#f2fbf5] px-3.5 py-2.5 text-[13px] text-[#006633]">
+              <p className="font-bold">
+                Import voltooid voor {selectedRegistry}: {result.totalProcessed}{" "}
+                zaken verwerkt ({result.created} nieuw, {result.updated}{" "}
+                bijgewerkt).
+              </p>
+              {result.errors.length > 0 && (
+                <ul className="mt-1.5 list-disc pl-5 text-xs text-[#8a5300]">
+                  {result.errors.map((err, idx) => (
+                    <li key={idx}>{err}</li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
+
+          <div className="mt-5 flex justify-end">
+            <button
+              type="button"
+              disabled={isUploading || !selectedFile || !selectedRegistry}
               onClick={handleUpload}
-              className="cursor-pointer rounded-md bg-[#006db3] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#005792] disabled:cursor-not-allowed disabled:opacity-60"
+              className="h-10.5 cursor-pointer rounded-md bg-[#006db3] px-5 text-[13px] font-semibold text-white transition-colors hover:bg-[#00558c] disabled:cursor-not-allowed disabled:opacity-50"
             >
               {isUploading ? "Bezig met importeren..." : "Bestand importeren"}
             </button>
           </div>
-        )}
-
-        {errorMessage && (
-          <div className="mt-4 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-            {errorMessage}
-          </div>
-        )}
-
-        {result && (
-          <div className="mt-4 rounded-md border border-green-200 bg-green-50 p-3 text-sm text-green-800">
-            <p className="font-semibold">
-              Import voltooid voor {selectedRegistry}: {result.totalProcessed} zaken verwerkt ({result.created} nieuw, {result.updated} bijgewerkt).
-            </p>
-            {result.errors.length > 0 && (
-              <ul className="mt-2 list-disc pl-5 text-xs text-amber-800">
-                {result.errors.map((err, idx) => (
-                  <li key={idx}>{err}</li>
-                ))}
-              </ul>
-            )}
-          </div>
-        )}
-
-        <div className="mt-4 rounded-[7px] bg-[#f8fafc] px-3.25 py-3.75">
-          <div className="mb-1.25 flex items-center gap-2 text-[13px] text-[#b94d00]">
-            ⓘ &nbsp; Voorbeeld CSV formaat:
-          </div>
-
-          <pre className="m-0 ml-0 whitespace-pre-wrap break-words font-mono text-[11px] leading-normal text-[#07376c] sm:ml-5 sm:text-xs">
-            {`B4E3;26-09-2025;09:00;747§2 al.3 Ger.W.;2024/AR/1835\nB4E3;26-09-2025;11:30;612§1 Ger.W.;2024/AR/1836`}
-          </pre>
-        </div>
-      </section>
+        </section>
+      </div>
     </div>
   );
 }
