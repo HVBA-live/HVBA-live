@@ -60,7 +60,7 @@ namespace HVBA.Backend.Controllers
             _logger.LogInformation("Alle zaken werden opgevraagd voor gebruiker {UserId}", currentUserId ?? "anoniem");
 
             var cases = _dataStore.Cases
-                .Where(c => !_courtStore.IsHidden(c.Registry))
+                //.Where(c => !_courtStore.IsHidden(c.Registry))
                 .OrderBy(c => c.Hour)
                 .Select(c => new CaseDto
                 {

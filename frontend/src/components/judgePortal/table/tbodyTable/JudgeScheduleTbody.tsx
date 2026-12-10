@@ -1,4 +1,3 @@
-import { useEffect, useState } from "react";
 import JudgeScheduleTableRow from "./JudgeScheduleTableRow";
 import {
   getCases,
@@ -8,8 +7,11 @@ import {
 import { useCaseStatusUpdates } from "../../../../hooks/useCaseStatusUpdates";
 
 interface JudgeScheduleTbodyProps {
+  sessions: CaseItem[];
+  error: string | null;
   selectedChamber: string;
   selectedRegistry: string;
+  onStatusChange: (id: number, status: string) => void;
 }
 
 const JudgeScheduleTbody = ({
@@ -90,7 +92,6 @@ const JudgeScheduleTbody = ({
     );
   }
 
-  // Volgnummer per kamer bijhouden (1, 2, ... per kamer)
   const chamberCounters: Record<string, number> = {};
 
   return (

@@ -21,8 +21,8 @@ const LandingPage = () => {
   return (
     <LandingLayout>
       <LandingHero
-        title="HVBA Live"
-        subtitle="Zittingsagenda hof van beroep Antwerpen"
+        title="Uw Dossier Live"
+        subtitle="Zittingsagenda"
       />
       <LandingActions />
     </LandingLayout>

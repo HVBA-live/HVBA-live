@@ -33,7 +33,7 @@ namespace HVBA.Backend.Services
 
             foreach (var court in _courtStore.AllCourts.ToList())
             {
-                if (!_accessDenied)
+                if (!_accessDenied && court.IsActive)
                 {
                     await AddCasesFromCourtAsync(cases, dateText, isoDate, court);
 
@@ -55,7 +55,6 @@ namespace HVBA.Backend.Services
                           $"&canton={court.Canton}&date_audience={dateText}";
 
                 var html = await _httpClient.GetStringAsync(url);
-
                 if (html.Contains("Access Denied"))
                 {
                     _accessDenied = true;

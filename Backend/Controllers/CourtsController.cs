@@ -12,27 +12,31 @@ namespace HVBA.Backend.Controllers
     //[Authorize(Roles = "admin")] later terug aanzetten//
     public class CourtsController : ControllerBase
     {
-        private readonly CourtDataStore _courtStore;
+        private CourtDataStore _courtStore;
         private readonly CaseDataStore _caseStore;
         private readonly IJusticeScheduleService _justiceService;
         private readonly IHubContext<CasesHub> _hubContext;
         private readonly ILogger<CourtsController> _logger;
+        private readonly IJuridictionsService _juridictions;
 
         public CourtsController(
             CourtDataStore courtStore,
             CaseDataStore caseStore,
             IJusticeScheduleService justiceService,
             IHubContext<CasesHub> hubContext,
-            ILogger<CourtsController> logger)
+            ILogger<CourtsController> logger,
+            IJuridictionsService juridictions
+            )
         {
             _courtStore = courtStore;
             _caseStore = caseStore;
             _justiceService = justiceService;
             _hubContext = hubContext;
             _logger = logger;
+            _juridictions = juridictions;
         }
 
-        [HttpGet]
+        [HttpGet(Name = "GetCourts")]
         public ActionResult<IEnumerable<CourtDto>> GetCourts()
         {
             foreach (var court in _courtStore.AllCourts)
@@ -41,6 +45,42 @@ namespace HVBA.Backend.Controllers
             }
             
             return Ok(_courtStore.AllCourts);
+        }
+
+        [HttpGet("juridictions")]
+        public async Task<ActionResult<IReadOnlyList<JuridictionOption>>> GetJuridictions(
+            [FromQuery] string? search,
+            [FromQuery] string? lg = "nl",
+            CancellationToken ct = default)
+        {
+            var items = await _juridictions.GetJuridictionsAsync(search, lg, ct);
+            _logger.LogInformation("Opgehaalde juridicties: {Count} items -> {@Items}", items.Count, items);
+            return Ok(items);
+        }
+
+        [HttpPost("juridictions")]
+        public async Task<ActionResult> PostJuridictions(List<CourtDto> courts)
+        {
+            _logger.LogInformation(courts.ToString());
+
+            _courtStore.AllCourts = courts;
+
+            var cases = await _justiceService.GetCasesForDateAsync(DateTime.Today);
+
+            if (cases.Count > 0)
+            {
+                lock (_caseStore.Cases)
+                {
+                    _caseStore.Cases.Clear();
+                    _caseStore.Cases.AddRange(cases);
+                }
+
+                await SendVisibleCasesAsync();
+            }
+
+            _logger.LogInformation("Manuele import via admin: {Count} zaken", cases.Count);
+
+            return Ok(new { count = cases.Count });
         }
 
         [HttpPost("active/{id}")]
