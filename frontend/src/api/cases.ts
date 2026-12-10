@@ -147,10 +147,12 @@ export const updateCaseStatus = async (
 export const importCasesCsv = async (
   file: File,
   registry: string,
+  replaceExisting: boolean = false
 ): Promise<CsvImportResult> => {
   const formData = new FormData();
   formData.append("file", file);
   formData.append("registry", registry);
+  formData.append("replaceExisting", String(replaceExisting));
 
   const response = await fetch(`${apiUrl}/api/cases/import`, {
     method: "POST",
@@ -159,9 +161,7 @@ export const importCasesCsv = async (
 
   if (!response.ok) {
     const errorData = await response.json().catch(() => null);
-    throw new Error(
-      errorData?.message || `Fout bij importeren CSV: ${response.status}`,
-    );
+    throw new Error(errorData?.message || `Fout bij importeren CSV: ${response.status}`);
   }
 
   return await response.json();

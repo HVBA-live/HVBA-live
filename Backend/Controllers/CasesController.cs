@@ -185,19 +185,26 @@ namespace HVBA.Backend.Controllers
         public async Task<ActionResult<CsvImportResult>> ImportCsv(
             IFormFile file,
             [FromForm] string? registry,
-            CancellationToken ct)
+            [FromForm] bool replaceExisting = false,
+            CancellationToken ct = default)
         {
             if (file is null || file.Length == 0)
+            {
                 return BadRequest(new { message = "Selecteer een geldig CSV-bestand." });
+            }
 
             if (!file.FileName.EndsWith(".csv", StringComparison.OrdinalIgnoreCase))
+            {
                 return BadRequest(new { message = "Alleen .csv-bestanden worden ondersteund." });
+            }
 
             if (string.IsNullOrWhiteSpace(registry))
+            {
                 return BadRequest(new { message = "Selecteer eerst een rechtbank." });
+            }
 
             await using var stream = file.OpenReadStream();
-            var result = await _csvImportService.ImportCsvAsync(stream, registry, ct);
+            var result = await _csvImportService.ImportCsvAsync(stream, registry, replaceExisting, ct);
 
             var updatedCases = _dataStore.Cases.OrderBy(c => c.Hour).ToList();
             await _hubContext.Clients.All.SendAsync("CasesUpdated", updatedCases, ct);

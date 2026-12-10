@@ -21,6 +21,7 @@ public class CsvImportService
     public async Task<CsvImportResult> ImportCsvAsync(
         Stream csvStream,
         string? defaultRegistry = null,
+        bool replaceExisting = false,
         CancellationToken ct = default)
     {
         var errors = new List<string>();
@@ -149,11 +150,42 @@ public class CsvImportService
         int createdCount = 0;
         int updatedCount = 0;
 
-        // Voeg samen op basis van (Registry + CaseNumber + Date) zonder bestaande rechtbanken/crawler-data te wissen
         if (importedCases.Count > 0)
         {
             lock (_store.Cases)
             {
+                // Synchroniseer Registry-schrijfwijze met reeds bestaande crawler-data op basis van CourtId-voorvoegsel (bv. "210100-010000")
+                foreach (var incoming in importedCases)
+                {
+                    var idPrefix = incoming.Registry.Contains(" - ")
+                        ? incoming.Registry.Split(" - ")[0].Trim()
+                        : string.Empty;
+
+                    if (!string.IsNullOrEmpty(idPrefix))
+                    {
+                        var existingCrawlerRegistry = _store.Cases
+                            .Select(c => c.Registry)
+                            .FirstOrDefault(r =>
+                                r.StartsWith(idPrefix + " ", StringComparison.OrdinalIgnoreCase) ||
+                                r.StartsWith(idPrefix + "-", StringComparison.OrdinalIgnoreCase));
+
+                        if (!string.IsNullOrWhiteSpace(existingCrawlerRegistry))
+                        {
+                            incoming.Registry = existingCrawlerRegistry;
+                        }
+                    }
+                }
+
+                if (replaceExisting)
+                {
+                    var targetRegistries = importedCases
+                        .Select(c => c.Registry)
+                        .Distinct(StringComparer.OrdinalIgnoreCase)
+                        .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+                    _store.Cases.RemoveAll(c => targetRegistries.Contains(c.Registry));
+                }
+
                 int nextId = _store.Cases.Count > 0 ? _store.Cases.Max(c => c.Id) + 1 : 1;
 
                 foreach (var incoming in importedCases)
@@ -165,7 +197,6 @@ public class CsvImportService
 
                     if (existing is not null)
                     {
-                        // Update alleen de CSV-gegevens; behoud Id, SubscriberIds, SubscriberEmails, IsPoliceConfirmed en Status
                         existing.Hour = incoming.Hour;
                         existing.Chamber = incoming.Chamber;
                         existing.DeterminationCode = incoming.DeterminationCode;
