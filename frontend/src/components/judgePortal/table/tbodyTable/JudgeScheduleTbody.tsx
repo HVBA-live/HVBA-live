@@ -1,6 +1,10 @@
 import { useEffect, useState } from "react";
 import JudgeScheduleTableRow from "./JudgeScheduleTableRow";
-import { getCases, updateCaseStatus, type CaseItem } from "../../../../api/cases";
+import {
+  getCases,
+  updateCaseStatus,
+  type CaseItem,
+} from "../../../../api/cases";
 import { useCaseStatusUpdates } from "../../../../hooks/useCaseStatusUpdates";
 
 interface JudgeScheduleTbodyProps {
@@ -8,7 +12,10 @@ interface JudgeScheduleTbodyProps {
   selectedRegistry: string;
 }
 
-const JudgeScheduleTbody = ({ selectedChamber, selectedRegistry }: JudgeScheduleTbodyProps) => {
+const JudgeScheduleTbody = ({
+  selectedChamber,
+  selectedRegistry,
+}: JudgeScheduleTbodyProps) => {
   const [sessions, setSessions] = useState<CaseItem[]>([]);
   const [error, setError] = useState<string | null>(null);
 
@@ -43,8 +50,8 @@ const JudgeScheduleTbody = ({ selectedChamber, selectedRegistry }: JudgeSchedule
 
       setSessions((current) =>
         current.map((session) =>
-          session.id === id ? { ...session, status } : session
-        )
+          session.id === id ? { ...session, status } : session,
+        ),
       );
     } catch (err) {
       alert(err instanceof Error ? err.message : "Onbekende fout");
@@ -52,9 +59,12 @@ const JudgeScheduleTbody = ({ selectedChamber, selectedRegistry }: JudgeSchedule
   };
 
   // Filteren op griffie en kamer
-const filtered = sessions
-  .filter((session) => session.registry === selectedRegistry)
-  .filter((session) => selectedChamber === "all" || session.chamber === selectedChamber);
+  const filtered = sessions
+    .filter((session) => session.registry === selectedRegistry)
+    .filter(
+      (session) =>
+        selectedChamber === "all" || session.chamber === selectedChamber,
+    );
 
   if (error) {
     return (
@@ -69,16 +79,16 @@ const filtered = sessions
   }
 
   if (selectedRegistry === "") {
-  return (
-    <tbody>
-      <tr>
-        <td colSpan={9} className="px-4 py-3.5 text-sm text-gray-500">
-          Kies eerst een griffie om de zaken te zien.
-        </td>
-      </tr>
-    </tbody>
-  );
-}
+    return (
+      <tbody>
+        <tr>
+          <td colSpan={9} className="px-4 py-3.5 text-sm text-gray-500">
+            Kies eerst een griffie om de zaken te zien.
+          </td>
+        </tr>
+      </tbody>
+    );
+  }
 
   // Volgnummer per kamer bijhouden (1, 2, ... per kamer)
   const chamberCounters: Record<string, number> = {};
@@ -102,6 +112,8 @@ const filtered = sessions
             status={session.status}
             subscriberCount={session.subscriberCount}
             isPoliceConfirmed={session.isPoliceConfirmed}
+            lateReason={session.lateReason}
+            lateReasonAt={session.lateReasonAt}
             onStatusChange={handleStatusChange}
           />
         );
