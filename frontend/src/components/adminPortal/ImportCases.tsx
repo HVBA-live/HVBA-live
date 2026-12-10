@@ -1,13 +1,19 @@
 import { useEffect, useRef, useState } from "react";
 import { importCasesCsv, type CsvImportResult } from "../../api/cases";
 
+interface CourtOption {
+  value: string;
+  label: string;
+}
+
 const apiUrl = import.meta.env.VITE_API_URL ?? "http://localhost:5292";
 
 export default function ImportCases() {
   const fileInput = useRef<HTMLInputElement>(null);
-  const [courts, setCourts] = useState<string[]>([]);
+  const [courts, setCourts] = useState<CourtOption[]>([]);
   const [loadingCourts, setLoadingCourts] = useState(true);
   const [selectedRegistry, setSelectedRegistry] = useState<string>("");
+  const [importMode, setImportMode] = useState<"append" | "replace">("append");
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [result, setResult] = useState<CsvImportResult | null>(null);
@@ -22,13 +28,21 @@ export default function ImportCases() {
         if (!res.ok) {
           throw new Error("Kon rechtbanken niet ophalen");
         }
-        const data: Array<{ displayName: string; isActive: boolean }> = await res.json();
-        const activeNames = data
+        const data: Array<{ id: string; displayName: string; isActive: boolean }> =
+          await res.json();
+
+        const options: CourtOption[] = data
           .filter((c) => c.isActive)
-          .map((c) => c.displayName);
+          .map((c) => {
+            const formatted = `${c.id} - ${c.displayName.toUpperCase()}`;
+            return {
+              value: formatted,
+              label: formatted,
+            };
+          });
 
         if (!ignore) {
-          setCourts(activeNames);
+          setCourts(options);
         }
       } catch {
         if (!ignore) {
@@ -67,7 +81,11 @@ export default function ImportCases() {
     setResult(null);
 
     try {
-      const importResult = await importCasesCsv(selectedFile, selectedRegistry);
+      const importResult = await importCasesCsv(
+        selectedFile,
+        selectedRegistry,
+        importMode === "replace"
+      );
       setResult(importResult);
       setSelectedFile(null);
       if (fileInput.current) {
@@ -116,16 +134,73 @@ export default function ImportCases() {
             <option value="">
               {loadingCourts ? "Rechtbanken laden..." : "-- Kies een rechtbank --"}
             </option>
-            {courts.map((courtName) => (
-              <option key={courtName} value={courtName}>
-                {courtName}
+            {courts.map((court) => (
+              <option key={court.value} value={court.value}>
+                {court.label}
               </option>
             ))}
           </select>
         </div>
 
+        <div className="mb-5">
+          <span className="mb-2 block text-sm font-semibold text-[#07376c]">
+            Importmethode
+          </span>
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+            <label
+              className={`flex cursor-pointer items-start gap-2.5 rounded-md border p-3 text-sm transition-colors ${
+                importMode === "append"
+                  ? "border-[#006db3] bg-[#f0f7ff]"
+                  : "border-[#d7e1ed] bg-white hover:bg-[#f8fbff]"
+              }`}
+            >
+              <input
+                type="radio"
+                name="importMode"
+                value="append"
+                checked={importMode === "append"}
+                onChange={() => setImportMode("append")}
+                className="mt-0.5 accent-[#006db3]"
+              />
+              <div>
+                <div className="font-semibold text-[#07376c]">
+                  Toevoegen / samenvoegen
+                </div>
+                <div className="text-xs text-[#5d789c]">
+                  Voegt nieuwe zaken toe en werkt bestaande bij. Behoudt gecrawlde zaken en abonnees.
+                </div>
+              </div>
+            </label>
+
+            <label
+              className={`flex cursor-pointer items-start gap-2.5 rounded-md border p-3 text-sm transition-colors ${
+                importMode === "replace"
+                  ? "border-[#d97706] bg-[#fffbeb]"
+                  : "border-[#d7e1ed] bg-white hover:bg-[#f8fbff]"
+              }`}
+            >
+              <input
+                type="radio"
+                name="importMode"
+                value="replace"
+                checked={importMode === "replace"}
+                onChange={() => setImportMode("replace")}
+                className="mt-0.5 accent-[#d97706]"
+              />
+              <div>
+                <div className="font-semibold text-[#07376c]">
+                  Bestaande data vervangen
+                </div>
+                <div className="text-xs text-[#5d789c]">
+                  Wist eerst de huidige zaken van deze rechtbank en vervangt ze door dit bestand.
+                </div>
+              </div>
+            </label>
+          </div>
+        </div>
+
         <p className="mb-3 text-sm text-[#5d789c]">
-          Upload een CSV bestand met puntkomma (;) gescheiden velden (bestaande zaken worden bijgewerkt, nieuwe toegevoegd):
+          Upload een CSV bestand met puntkomma (;) gescheiden velden:
         </p>
 
         <ul className="mb-4.5 list-disc pl-5 text-sm leading-[1.75] text-[#5d789c]">
