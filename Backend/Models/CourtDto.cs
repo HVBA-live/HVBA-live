@@ -10,6 +10,7 @@ namespace HVBA.Backend.Models
         public string DisplayName { get; set; } = string.Empty; // naam in de filter
         public bool IsActive { get; set; }
         public int CaseCount { get; set; }  
+        public string DataSource { get; set; } = "crawl";
 
     }
 }
