@@ -1,3 +1,4 @@
+import { useAuth } from "react-oidc-context";
 import { useEffect, useState } from "react";
 import GriffieScheduleTableRow from "./GriffieScheduleTableRow";
 import { getCases, sendLateReason, type CaseItem } from "../../../api/cases";
@@ -15,6 +16,7 @@ const GriffieScheduleTbody = ({
   const [sessions, setSessions] = useState<CaseItem[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [openFor, setOpenFor] = useState<number | null>(null);
+  const auth = useAuth();
 
   useCaseStatusUpdates(setSessions);
 
@@ -42,7 +44,17 @@ const GriffieScheduleTbody = ({
   }, []);
 
   const handleSendReason = async (caseId: number, reason: string) => {
-    const result = await sendLateReason(caseId, reason);
+    const profile = auth.user?.profile;
+    const name =
+      [profile?.given_name, profile?.family_name].filter(Boolean).join(" ") ||
+      profile?.email;
+
+    const result = await sendLateReason(
+      caseId,
+      reason,
+      name,
+      auth.user?.access_token,
+    );
     setSessions((current) =>
       current.map((session) =>
         session.id === caseId ? { ...session, ...result } : session,
@@ -101,6 +113,7 @@ const GriffieScheduleTbody = ({
             status={session.status}
             lateReason={session.lateReason}
             lateReasonAt={session.lateReasonAt}
+            lateReasonBy={session.lateReasonBy}
             isOpen={openFor === session.id}
             isSent={Boolean(session.lateReason)}
             onToggle={() =>
