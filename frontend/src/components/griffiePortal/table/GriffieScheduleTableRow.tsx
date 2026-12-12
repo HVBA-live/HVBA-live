@@ -13,6 +13,7 @@ interface GriffieScheduleTableRowProps extends ScheduleTableRowProps {
   rowNumber: number;
   lateReason?: string | null;
   lateReasonAt?: string | null;
+  lateReasonBy?: string | null;
   isOpen: boolean;
   isSent: boolean;
   onToggle: () => void;
@@ -35,6 +36,7 @@ const GriffieScheduleTableRow = ({
   status,
   lateReason,
   lateReasonAt,
+  lateReasonBy,
   isOpen,
   isSent,
   onToggle,
@@ -62,6 +64,7 @@ const GriffieScheduleTableRow = ({
           colSpan={7}
           reason={lateReason}
           reasonAt={lateReasonAt}
+          reasonBy={lateReasonBy}
         />
       )}
       {isOpen && (

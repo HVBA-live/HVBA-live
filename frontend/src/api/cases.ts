@@ -9,6 +9,7 @@ export interface CaseItem extends ScheduleTableRowProps {
   isPoliceConfirmed: boolean;
   lateReason?: string | null;
   lateReasonAt?: string | null;
+  lateReasonBy?: string | null;
 }
 
 export interface SubscriptionToggleResult {
@@ -105,12 +106,25 @@ export const togglePoliceConfirmation = async (
 export const sendLateReason = async (
   caseId: number,
   reason: string,
-): Promise<{ lateReason: string; lateReasonAt: string }> => {
+  name?: string,
+  accessToken?: string,
+): Promise<{
+  lateReason: string;
+  lateReasonAt: string;
+  lateReasonBy: string | null;
+}> => {
   try {
+    const headers: HeadersInit = {
+      "Content-Type": "application/json",
+    };
+    if (accessToken) {
+      headers["Authorization"] = `Bearer ${accessToken}`;
+    }
+
     const response = await fetch(`${apiUrl}/api/cases/${caseId}/late-reason`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ reason }),
+      headers,
+      body: JSON.stringify({ reason, name }),
     });
 
     if (!response.ok) {
@@ -147,7 +161,7 @@ export const updateCaseStatus = async (
 export const importCasesCsv = async (
   file: File,
   registry: string,
-  replaceExisting: boolean = false
+  replaceExisting: boolean = false,
 ): Promise<CsvImportResult> => {
   const formData = new FormData();
   formData.append("file", file);
@@ -161,7 +175,9 @@ export const importCasesCsv = async (
 
   if (!response.ok) {
     const errorData = await response.json().catch(() => null);
-    throw new Error(errorData?.message || `Fout bij importeren CSV: ${response.status}`);
+    throw new Error(
+      errorData?.message || `Fout bij importeren CSV: ${response.status}`,
+    );
   }
 
   return await response.json();

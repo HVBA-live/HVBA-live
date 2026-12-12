@@ -116,6 +116,7 @@ const JudgeScheduleTbody = ({
             isPoliceConfirmed={session.isPoliceConfirmed}
             lateReason={session.lateReason}
             lateReasonAt={session.lateReasonAt}
+            lateReasonBy={session.lateReasonBy}
             onStatusChange={handleStatusChange}
           />
         );

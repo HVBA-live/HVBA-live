@@ -48,11 +48,16 @@ export const useCaseStatusUpdates = (
 
     connection.on(
       "CaseLateReasonAdded",
-      (id: number, lateReason: string, lateReasonAt: string) => {
+      (
+        id: number,
+        lateReason: string,
+        lateReasonAt: string,
+        lateReasonBy: string | null,
+      ) => {
         setSessions((current) =>
           current.map((session) =>
             session.id === id
-              ? { ...session, lateReason, lateReasonAt }
+              ? { ...session, lateReason, lateReasonAt, lateReasonBy }
               : session,
           ),
         );

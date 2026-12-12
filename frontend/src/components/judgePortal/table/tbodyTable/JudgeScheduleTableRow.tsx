@@ -17,6 +17,7 @@ interface JudgeScheduleTableRowProps extends ScheduleTableRowProps {
   isPoliceConfirmed?: boolean;
   lateReason?: string | null;
   lateReasonAt?: string | null;
+  lateReasonBy?: string | null;
   onStatusChange: (id: number, status: string) => void;
 }
 
@@ -39,6 +40,7 @@ const JudgeScheduleTableRow = ({
   isPoliceConfirmed,
   lateReason,
   lateReasonAt,
+  lateReasonBy,
   onStatusChange,
 }: JudgeScheduleTableRowProps) => {
   return (
@@ -65,6 +67,7 @@ const JudgeScheduleTableRow = ({
           colSpan={9}
           reason={lateReason}
           reasonAt={lateReasonAt}
+          reasonBy={lateReasonBy}
         />
       )}
     </>
