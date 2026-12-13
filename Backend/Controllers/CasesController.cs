@@ -1,3 +1,4 @@
+using System.Reflection.Metadata;
 using System.Security.Claims;
 using HVBA.Backend.Data;
 using HVBA.Backend.Hubs;
@@ -9,7 +10,7 @@ using Microsoft.AspNetCore.SignalR;
 namespace HVBA.Backend.Controllers
 {
     public record SubscriptionRequestDto(string? UserId, string? Email);
-    public record LateReasonRequestDto(string? Reason);
+    public record LateReasonRequestDto(string? Reason, string? Name);
 
     [ApiController]
     [Route("api/cases")]
@@ -53,6 +54,21 @@ namespace HVBA.Backend.Controllers
                 ?? fallbackEmail;
         }
 
+        private string? ResolveUserName(string? fallbackName)
+        {
+            var name = User.FindFirstValue("name");
+            if (!string.IsNullOrWhiteSpace(name))
+            {
+                return name;
+            }
+
+            var firstName = User.FindFirstValue(ClaimTypes.GivenName) ?? User.FindFirstValue("given_name");
+            var lastName = User.FindFirstValue(ClaimTypes.Surname) ?? User.FindFirstValue("family_name");
+            var fullName = $"{firstName} {lastName}".Trim();
+
+            return string.IsNullOrWhiteSpace(fullName) ? fallbackName?.Trim() : fullName;
+        }
+
         [HttpGet]
         public ActionResult<IEnumerable<CaseDto>> GetCases([FromQuery] string? userId = null)
         {
@@ -75,6 +91,7 @@ namespace HVBA.Backend.Controllers
                     IsPoliceConfirmed = c.IsPoliceConfirmed,
                     LateReason = c.LateReason,
                     LateReasonAt = c.LateReasonAt,
+                    LateReasonBy = c.LateReasonBy,
                     SubscriberIds = c.SubscriberIds,
                     IsSubscribed = !string.IsNullOrEmpty(currentUserId) && c.SubscriberIds.Contains(currentUserId)
                 });
@@ -168,16 +185,23 @@ namespace HVBA.Backend.Controllers
 
             caseFromStore.LateReason = reason;
             caseFromStore.LateReasonAt = DateTime.UtcNow;
+            caseFromStore.LateReasonBy = ResolveUserName(request.Name);
 
-            _logger.LogInformation("Reden te laat doorgegeven van zaak");
+            _logger.LogInformation("Reden te laat doorgegeven voor zaak {CaseId}", caseId);
 
             await _hubContext.Clients.All.SendAsync(
                 "CaseLateReasonAdded",
                 caseId,
                 caseFromStore.LateReason,
-                caseFromStore.LateReasonAt);
+                caseFromStore.LateReasonAt,
+                caseFromStore.LateReasonBy);
 
-            return Ok(new { lateReason = caseFromStore.LateReason, lateReasonAt = caseFromStore.LateReasonAt });
+            return Ok(new
+            {
+                lateReason = caseFromStore.LateReason,
+                lateReasonAt = caseFromStore.LateReasonAt,
+                lateReasonBy = caseFromStore.LateReasonBy,
+            });
         }
 
         [HttpPost("import")]
