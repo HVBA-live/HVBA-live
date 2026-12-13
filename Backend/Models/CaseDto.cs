@@ -15,6 +15,7 @@ namespace HVBA.Backend.Models
         public bool IsPoliceConfirmed { get; set; }
         public string? LateReason { get; set; }
         public DateTime? LateReasonAt { get; set; }
+        public string? LateReasonBy { get; set;}
 
         [JsonIgnore]
         public HashSet<string> SubscriberIds { get; set; } = new();

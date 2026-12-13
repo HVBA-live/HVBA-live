@@ -228,48 +228,9 @@ const AdminPanel = () => {
     }
   };
 
-  const handleSaveDetails = async (user: AdminUser, details: UserDetails) => {
-    const token = auth.user?.access_token;
-    if (!token) return;
-
-    setSavingSettings(true);
-    setError(null);
-    setInfo(null);
-    try {
-      await updateUserDetails(token, user.id, details);
-      const name = `${details.firstName} ${details.lastName}`.trim();
-
-      setUsers((old) =>
-        old.map((u) =>
-          u.id === user.id
-            ? {
-                ...u,
-                firstName: details.firstName,
-                lastName: details.lastName,
-                name: name,
-                email: details.email,
-                initials: (
-                  details.firstName.charAt(0) + details.lastName.charAt(0)
-                ).toUpperCase(),
-              }
-            : u,
-        ),
-      );
-      setInfo(`De gegevens van ${name} zijn opgeslagen.`);
-      setSettingsFor(null);
-    } catch (err) {
-      if ((err as Error).message.includes("409")) {
-        setError("Er bestaat al een gebruiker met dit e-mailadres.");
-      } else {
-        setError(`Kon de gegevens van ${user.name} niet opslaan.`);
-      }
-    } finally {
-      setSavingSettings(false);
-    }
-  };
-
-  const handleResetPassword = async (
+  const handleSaveSettings = async (
     user: AdminUser,
+    details: UserDetails | null,
     password: string,
     temporary: boolean,
   ) => {
@@ -279,16 +240,66 @@ const AdminPanel = () => {
     setSavingSettings(true);
     setError(null);
     setInfo(null);
+
+    let name = user.name;
+
     try {
-      await resetPassword(token, user.id, password, temporary);
-      setInfo(
-        temporary
-          ? `${user.name} heeft een tijdelijk wachtwoord en moet bij de volgende login een nieuw kiezen.`
-          : `Het wachtwoord van ${user.name} is gewijzijgd`,
-      );
+      if (details) {
+        try {
+          await updateUserDetails(token, user.id, details);
+        } catch (err) {
+          setError(
+            (err as Error).message.includes("409")
+              ? "Er bestaat al een gebruiker met dit e-mailadres."
+              : `Kon de gegevens van ${user.name} niet opslaan.`,
+          );
+          return;
+        }
+
+        name = `${details.firstName} ${details.lastName}`.trim();
+        setUsers((old) =>
+          old.map((u) =>
+            u.id === user.id
+              ? {
+                  ...u,
+                  firstName: details.firstName,
+                  lastName: details.lastName,
+                  name: name,
+                  email: details.email,
+                  initials: (
+                    details.firstName.charAt(0) + details.lastName.charAt(0)
+                  ).toUpperCase(),
+                }
+              : u,
+          ),
+        );
+      }
+
+      if (password) {
+        try {
+          await resetPassword(token, user.id, password, temporary);
+        } catch {
+          setError(
+            details
+              ? `De gegevens van ${name} zijn opgeslagen, maar het wachtwoord kon niet ingesteld worden.`
+              : `Kon het wachtwoord van ${name} niet instellen.`,
+          );
+          return;
+        }
+      }
+
+      if (details && password) {
+        setInfo(`De gegevens en het wachtwoord van ${name} zijn opgeslagen.`);
+      } else if (details) {
+        setInfo(`De gegevens van ${name} zijn opgeslagen.`);
+      } else {
+        setInfo(
+          temporary
+            ? `${name} heeft een tijdelijk wachtwoord en moet bij de volgende login een nieuw kiezen.`
+            : `Het wachtwoord van ${name} is gewijzigd.`,
+        );
+      }
       setSettingsFor(null);
-    } catch {
-      setError(`Kon het wachtwoord van ${user.name} niet resetten.`);
     } finally {
       setSavingSettings(false);
     }
@@ -557,11 +568,13 @@ const AdminPanel = () => {
                           lastName={user.lastName}
                           email={user.email}
                           saving={savingSettings}
-                          onSaveDetails={(details) =>
-                            handleSaveDetails(user, details)
-                          }
-                          onResetPassword={(password, temporary) =>
-                            handleResetPassword(user, password, temporary)
+                          onSave={(details, password, temporary) =>
+                            handleSaveSettings(
+                              user,
+                              details,
+                              password,
+                              temporary,
+                            )
                           }
                           onClose={() => setSettingsFor(null)}
                         />
