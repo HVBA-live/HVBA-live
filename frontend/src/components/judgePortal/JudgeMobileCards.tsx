@@ -59,6 +59,14 @@ const JudgeMobileCards = ({
         const isOngoing = session.status === "Bezig";
         const isFinished = session.status === "Beëindigd";
 
+        const time = session.lateReasonAt
+          ? new Date(session.lateReasonAt).toLocaleTimeString("nl-BE", {
+              hour: "2-digit",
+              minute: "2-digit",
+            })
+          : null;
+        const details = [time, session.lateReasonBy].filter(Boolean).join(" · ");
+
         return (
           <div
             key={session.id}
@@ -66,7 +74,6 @@ const JudgeMobileCards = ({
               session.status
             )}`}
           >
-            {/* Bovenste rij: Nr • Uur • Kamer + Statusbadge */}
             <div className="flex items-center justify-between gap-2">
               <div className="text-xs text-gray-600">
                 <span className="text-gray-400">Nr. {rowNumber}</span>
@@ -80,7 +87,6 @@ const JudgeMobileCards = ({
               <JudgeStatusBadge status={session.status} />
             </div>
 
-            {/* Middelste sectie: Rolnummer & Vaststellingscode */}
             <div className="grid grid-cols-2 gap-3 pt-0.5">
               <div>
                 <p className="text-[11px] text-gray-500 mb-0.5">Rolnummer</p>
@@ -115,7 +121,15 @@ const JudgeMobileCards = ({
               </div>
             </div>
 
-            {/* Indicatoren: Abonnees & Politie-check */}
+            {session.lateReason && (
+              <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+                {session.lateReason}
+                {details && (
+                  <span className="text-amber-600"> · {details}</span>
+                )}
+              </div>
+            )}
+
             <div className="flex items-center justify-between pt-1">
               <div className="inline-flex items-center gap-1.5 text-[#003d66] font-semibold text-xs">
                 <svg
@@ -165,7 +179,6 @@ const JudgeMobileCards = ({
               </div>
             </div>
 
-            {/* Actieknoppen onderaan het kaartje */}
             <div className="pt-1">
               {isOngoing ? (
                 <button

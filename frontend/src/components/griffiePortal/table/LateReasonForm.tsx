@@ -32,7 +32,7 @@ const LateReasonForm = ({ onSend }: LateReasonFormProps) => {
           autoFocus
           value={reason}
           onChange={(e) => setReason(e.target.value)}
-          placeholder="Reden waarom de advocaat te laat is"
+          placeholder="Melding"
           maxLength={500}
           className="flex-1 bg-white border border-gray-200 rounded-md px-3 py-2 text-sm text-gray-700 focus:outline-none focus:border-sky-400"
         />
