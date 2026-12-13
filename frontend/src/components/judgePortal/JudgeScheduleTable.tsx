@@ -71,8 +71,7 @@ const JudgeScheduleTable = () => {
         />
       )}
       <div className="w-full max-w-6xl mx-auto px-4 mb-10">
-        {/* Mobiele kaartjes (< 500px) */}
-        <div className="block min-[500px]:hidden">
+        <div className="block min-[1100px]:hidden">
           <JudgeMobileCards
             sessions={sessions}
             error={error}
@@ -82,8 +81,7 @@ const JudgeScheduleTable = () => {
           />
         </div>
 
-        {/* Desktop tabel (>= 500px) */}
-        <div className="hidden min-[500px]:block border border-gray-200 rounded-lg overflow-hidden bg-white shadow-sm">
+        <div className="hidden min-[1100px]:block border border-gray-200 rounded-lg overflow-hidden bg-white shadow-sm">
           <table className="w-full text-left border-collapse">
             <JudgeScheduleThead />
             <JudgeScheduleTbody
