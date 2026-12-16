@@ -1,6 +1,7 @@
 using HVBA.Backend.Services;
 using HVBA.Backend.Data;
 using HVBA.Backend.Hubs;
+using HVBA.Backend.Controllers;
 //using HVBA.Backend.Auth; later weer aanzetten
 //using Microsoft.AspNetCore.Authentication.JwtBearer; later weer aanzetten
 //using Microsoft.IdentityModel.Tokens; later weer aanzetten
@@ -9,6 +10,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 
 builder.Services.AddMemoryCache();
+builder.Services.AddSingleton<IPolicePasswordSettingsStore, FilePolicePasswordSettingsStore>();
 builder.Services.AddSingleton<IOneTimePasswordStore, OneTimePasswordStore>();
 builder.Services.AddHttpClient<KeycloakPasswordResetService>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<KeycloakPasswordResetService>());
