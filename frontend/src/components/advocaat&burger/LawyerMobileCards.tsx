@@ -32,6 +32,8 @@ const LawyerMobileCards = ({
         selectedChamber === "all" || session.chamber === selectedChamber,
     );
 
+    const sorted = selectedChamber === "all" ? [...filtered].sort((a,b) => a.hour.localeCompare(b.hour)) : filtered;
+
   if (error) {
     return (
       <div className="p-4 rounded-lg border border-red-200 bg-red-50 text-sm text-red-600">
@@ -50,7 +52,7 @@ const LawyerMobileCards = ({
 
   return (
     <div className="space-y-3.5">
-      {filtered.map((session) => (
+      {sorted.map((session) => (
         <div
           key={session.id}
           className={`rounded-xl border p-4 shadow-sm space-y-3 ${getCardBackground(

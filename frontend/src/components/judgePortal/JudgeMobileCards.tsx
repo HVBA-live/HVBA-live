@@ -1,5 +1,6 @@
 import type { CaseItem } from "../../api/cases";
 import JudgeStatusBadge from "./JudgeStatusBadge";
+import { ChevronDown, ChevronUp } from "lucide-react";
 import { useState } from "react";
 import { Megaphone } from "lucide-react";
 import JudgeMessageNote from "../cases/JudgeMessageNote";
@@ -11,6 +12,8 @@ interface JudgeMobileCardsProps {
   selectedChamber: string;
   selectedRegistry: string;
   onStatusChange: (id: number, status: string) => void;
+  onMove: (fromIndex: number, toIndex: number) => void;
+  canMove: boolean;
   onSendMessage: (caseId: number, message: string) => Promise<void>;
 }
 
@@ -28,6 +31,8 @@ const JudgeMobileCards = ({
   selectedChamber,
   selectedRegistry,
   onStatusChange,
+  onMove,
+  canMove,
   onSendMessage,
 }: JudgeMobileCardsProps) => {
   const [openFor, setOpenFor] = useState<number | null>(null);
@@ -37,6 +42,8 @@ const JudgeMobileCards = ({
       (session) =>
         selectedChamber === "all" || session.chamber === selectedChamber,
     );
+
+    const sorted = selectedChamber === "all" ? [...filtered].sort((a,b) => a.hour.localeCompare(b.hour)) : filtered;
 
   if (error) {
     return (
@@ -58,7 +65,7 @@ const JudgeMobileCards = ({
 
   return (
     <div className="space-y-3.5">
-      {filtered.map((session) => {
+      {sorted.map((session,index) => {
         chamberCounters[session.chamber] =
           (chamberCounters[session.chamber] || 0) + 1;
         const rowNumber = chamberCounters[session.chamber];
@@ -94,7 +101,34 @@ const JudgeMobileCards = ({
                   Kamer {session.chamber}
                 </span>
               </div>
-              <JudgeStatusBadge status={session.status} />
+              <div className="flex items-center gap-2 shrink-0">
+                <JudgeStatusBadge status={session.status} />
+
+                {canMove && (
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => onMove(index, index - 1)}
+                      disabled={index === 0}
+                      title="Zitting omhoog"
+                      aria-label="Zitting omhoog"
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-gray-200 bg-white text-[#005a9c] hover:bg-gray-50 cursor-pointer disabled:cursor-not-allowed disabled:opacity-30"
+                    >
+                      <ChevronUp className="h-4 w-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onMove(index, index + 1)}
+                      disabled={index === filtered.length - 1}
+                      title="Zitting omlaag"
+                      aria-label="Zitting omlaag"
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-gray-200 bg-white text-[#005a9c] hover:bg-gray-50 cursor-pointer disabled:cursor-not-allowed disabled:opacity-30"
+                    >
+                      <ChevronDown className="h-4 w-4" />
+                    </button>
+                  </div>
+                )}
+              </div>
             </div>
 
             <div className="grid grid-cols-2 gap-3 pt-0.5">

@@ -10,6 +10,7 @@ import JudgeScheduleCaseNumberData from "./JudgeScheduleCaseNumberData";
 import JudgeScheduleMessageData from "./JudgeScheduleMessageData";
 import type { ScheduleTableRowProps } from "../../../../types";
 import LateReasonRow from "../../../cases/LateReasonRow";
+import JudgeScheduleMoveData from "./JudgeScheduleMoveData";
 import JudgeMessageRow from "../../../cases/JudgeMessageRow";
 import LateReasonForm from "../../../cases/LateReasonForm";
 
@@ -28,6 +29,11 @@ interface JudgeScheduleTableRowProps extends ScheduleTableRowProps {
   onToggleMessage: () => void;
   onSendMessage: (message: string) => Promise<void>;
   onStatusChange: (id: number, status: string) => void;
+  index: number;
+  isFirst: boolean;
+  isLast: boolean;
+  canMove: boolean;
+  onMove: (fromIndex: number, toIndex: number) => void;
 }
 
 const getBackGroundColor = (status: string) => {
@@ -57,6 +63,11 @@ const JudgeScheduleTableRow = ({
   onToggleMessage,
   onSendMessage,
   onStatusChange,
+  index,
+  isFirst,
+  isLast,
+  canMove,
+  onMove,
 }: JudgeScheduleTableRowProps) => {
   return (
     <>
@@ -81,10 +92,11 @@ const JudgeScheduleTableRow = ({
           hasMessage={Boolean(judgeMessage)}
           onToggle={onToggleMessage}
         />
+        <JudgeScheduleMoveData index={index} isFirst={isFirst} isLast={isLast} canMove={canMove} onMove={onMove}/>
       </tr>
       {lateReason && (
         <LateReasonRow
-          colSpan={10}
+          colSpan={11}
           reason={lateReason}
           reasonAt={lateReasonAt}
           reasonBy={lateReasonBy}
@@ -92,7 +104,7 @@ const JudgeScheduleTableRow = ({
       )}
       {judgeMessage && (
         <JudgeMessageRow
-          colSpan={10}
+          colSpan={11}
           message={judgeMessage}
           messageAt={judgeMessageAt}
           messageBy={judgeMessageBy}
@@ -100,7 +112,7 @@ const JudgeScheduleTableRow = ({
       )}
       {isMessageOpen && (
         <tr className="border-b border-gray-100 bg-gray-50">
-          <td colSpan={10} className="px-4 py-3">
+          <td colSpan={11} className="px-4 py-3">
             <LateReasonForm
               placeholder="Wijziging aan de zitting, bv. verplaatst naar zaal 3"
               onSend={onSendMessage}

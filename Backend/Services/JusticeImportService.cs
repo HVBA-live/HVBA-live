@@ -111,6 +111,7 @@ namespace HVBA.Backend.Services
             {
                 _dataStore.Cases.Clear();
                 _dataStore.Cases.AddRange(cases);
+                _dataStore.AssignSortOrders();
             }
         }
     }

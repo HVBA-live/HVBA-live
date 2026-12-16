@@ -197,6 +197,10 @@ public class CsvImportService
 
                     if (existing is not null)
                     {
+                        if(existing.Chamber != incoming.Chamber)
+                        {
+                            existing.SortOrder = 0;
+                        }
                         existing.Hour = incoming.Hour;
                         existing.Chamber = incoming.Chamber;
                         existing.DeterminationCode = incoming.DeterminationCode;
@@ -209,6 +213,7 @@ public class CsvImportService
                         createdCount++;
                     }
                 }
+                _store.AssignSortOrders();
             }
         }
 

@@ -23,6 +23,8 @@ const LawyerScheduleTbody = ({
         selectedChamber === "all" || session.chamber === selectedChamber,
     );
 
+    const sorted = selectedChamber === "all" ? [...filtered].sort((a,b) => a.hour.localeCompare(b.hour)) : filtered;
+
   if (error) {
     return (
       <tbody>
@@ -49,7 +51,7 @@ const LawyerScheduleTbody = ({
 
   return (
     <tbody className="text-sm">
-      {filtered.map((session) => (
+      {sorted.map((session) => (
         <LawyerScheduleTableRow
           key={session.id}
           id={session.id}
