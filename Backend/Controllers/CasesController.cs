@@ -337,6 +337,7 @@ namespace HVBA.Backend.Controllers
             await _hubContext.Clients.All.SendAsync("CasesUpdated", updatedCases);
 
             return NoContent();
+            
         }
     }
 }
