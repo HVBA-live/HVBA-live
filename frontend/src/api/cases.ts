@@ -10,6 +10,7 @@ export interface CaseItem extends ScheduleTableRowProps {
   lateReason?: string | null;
   lateReasonAt?: string | null;
   lateReasonBy?: string | null;
+  sortOrder: number;
 }
 
 export interface SubscriptionToggleResult {

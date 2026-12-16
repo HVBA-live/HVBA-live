@@ -192,6 +192,11 @@ namespace HVBA.Backend.Controllers
 
                     if (existing is not null)
                     {
+                        if (existing.Chamber != incoming.Chamber)
+                        {
+                            existing.SortOrder = 0;
+                        }
+
                         existing.Hour = incoming.Hour;
                         existing.Chamber = incoming.Chamber;
                         existing.DeterminationCode = incoming.DeterminationCode;
@@ -204,6 +209,8 @@ namespace HVBA.Backend.Controllers
 
                     processed++;
                 }
+
+                _caseStore.AssignSortOrders();
             }
 
             return processed;
@@ -216,7 +223,8 @@ namespace HVBA.Backend.Controllers
             {
                 visibleCases = _caseStore.Cases
                     .Where(c => !_courtStore.IsHidden(c.Registry))
-                    .OrderBy(c => c.Hour)
+                    .OrderBy(c => c.Chamber)
+                    .ThenBy(c => c.SortOrder)
                     .ToList();
             }
 

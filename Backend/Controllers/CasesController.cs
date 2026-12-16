@@ -77,7 +77,8 @@ namespace HVBA.Backend.Controllers
 
             var cases = _dataStore.Cases
                 //.Where(c => !_courtStore.IsHidden(c.Registry))
-                .OrderBy(c => c.Hour)
+                .OrderBy(c => c.Chamber)
+                .ThenBy(c => c.SortOrder)
                 .Select(c => new CaseDto
                 {
                     Id = c.Id,
@@ -92,6 +93,7 @@ namespace HVBA.Backend.Controllers
                     LateReason = c.LateReason,
                     LateReasonAt = c.LateReasonAt,
                     LateReasonBy = c.LateReasonBy,
+                    SortOrder = c.SortOrder,
                     SubscriberIds = c.SubscriberIds,
                     IsSubscribed = !string.IsNullOrEmpty(currentUserId) && c.SubscriberIds.Contains(currentUserId)
                 });
@@ -230,7 +232,7 @@ namespace HVBA.Backend.Controllers
             await using var stream = file.OpenReadStream();
             var result = await _csvImportService.ImportCsvAsync(stream, registry, replaceExisting, ct);
 
-            var updatedCases = _dataStore.Cases.OrderBy(c => c.Hour).ToList();
+            var updatedCases = _dataStore.Cases.OrderBy(c => c.Chamber).ThenBy(c => c.SortOrder).ToList();
             await _hubContext.Clients.All.SendAsync("CasesUpdated", updatedCases, ct);
 
             return Ok(result);

@@ -14,5 +14,28 @@ namespace HVBA.Backend.Data
             new() { Id = 6, Date = "2026-11-24", Hour = "08:30", Chamber = "A2D1", CaseNumber = "2024/AR/1834", DeterminationCode = "747§2 al.3 Ger.W.", Status = "Beëindigd" },
             new() { Id = 7, Date = "2026-11-24", Hour = "10:00", Chamber = "C1F2", CaseNumber = "2024/AR/1840", DeterminationCode = "420 BW", Status = "Gepland" }
         ];
+
+        public void AssignSortOrders()
+        {
+            lock (Cases)
+            {
+                var groups = Cases.GroupBy(c => new {c.Registry, c.Chamber});
+
+                foreach (var group in groups)
+                {
+                    int highest = group.Max(c => c.SortOrder);
+
+                    var newCases = group.Where(c => c.SortOrder == 0)
+                                        .OrderBy(c => c.Hour)
+                                        .ToList();
+
+                    foreach (var caseItem in newCases)
+                    {
+                        highest++;
+                        caseItem.SortOrder = highest;
+                    }
+                }
+            }
+        }
     }
 }
