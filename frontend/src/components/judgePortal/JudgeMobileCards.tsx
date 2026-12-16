@@ -119,7 +119,7 @@ const JudgeMobileCards = ({
                     <button
                       type="button"
                       onClick={() => onMove(index, index + 1)}
-                      disabled={index === filtered.length - 1}
+                      disabled={index === sorted.length - 1}
                       title="Zitting omlaag"
                       aria-label="Zitting omlaag"
                       className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-gray-200 bg-white text-[#005a9c] hover:bg-gray-50 cursor-pointer disabled:cursor-not-allowed disabled:opacity-30"
