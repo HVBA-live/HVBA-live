@@ -1,4 +1,3 @@
-using System.Reflection.Metadata;
 using System.Security.Claims;
 using HVBA.Backend.Data;
 using HVBA.Backend.Hubs;
@@ -11,6 +10,7 @@ namespace HVBA.Backend.Controllers
 {
     public record SubscriptionRequestDto(string? UserId, string? Email);
     public record LateReasonRequestDto(string? Reason, string? Name);
+    public record JudgeMessageRequestDto(string? Message, string? Name); 
 
     [ApiController]
     [Route("api/cases")]
@@ -69,6 +69,26 @@ namespace HVBA.Backend.Controllers
             return string.IsNullOrWhiteSpace(fullName) ? fallbackName?.Trim() : fullName;
         }
 
+        private async Task NotifySubscribersAsync(CaseDto caseItem, string subject, string body)
+        {
+            var recipients = caseItem.SubscriberEmails.Values
+                    .Where(e => !string.IsNullOrWhiteSpace(e))
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .ToList();
+
+            foreach (var email in recipients)
+            {
+                try
+                {
+                    await _emailService.SendEmailAsync(email, subject, body);
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, "Kon notificatiemail niet versturen naar {Email} voor zaak {CaseNumber}", email, caseItem.CaseNumber);
+                }
+            }
+        }
+
         [HttpGet]
         public ActionResult<IEnumerable<CaseDto>> GetCases([FromQuery] string? userId = null)
         {
@@ -92,6 +112,9 @@ namespace HVBA.Backend.Controllers
                     LateReason = c.LateReason,
                     LateReasonAt = c.LateReasonAt,
                     LateReasonBy = c.LateReasonBy,
+                    JudgeMessage = c.JudgeMessage,
+                    JudgeMessageAt = c.JudgeMessageAt,
+                    JudgeMessageBy = c.JudgeMessageBy,
                     SubscriberIds = c.SubscriberIds,
                     IsSubscribed = !string.IsNullOrEmpty(currentUserId) && c.SubscriberIds.Contains(currentUserId)
                 });
@@ -204,6 +227,57 @@ namespace HVBA.Backend.Controllers
             });
         }
 
+        [HttpPost("{caseId:int}/judge-message")]
+        public async Task<IActionResult> SetJudgeMessage(int caseId, [FromBody] JudgeMessageRequestDto request)
+        {
+            var message = request.Message?.Trim();
+
+            if (string.IsNullOrWhiteSpace(message) || message.Length > 500)
+            {
+                return BadRequest(new { message = "Het bericht moet tussen 1 en 500 tekens lang zijn." });
+            }
+
+            var caseFromStore = _dataStore.Cases.FirstOrDefault(c => c.Id == caseId);
+
+            if (caseFromStore is null)
+            {
+                return NotFound();
+            }
+
+            caseFromStore.JudgeMessage = message;
+            caseFromStore.JudgeMessageAt = DateTime.UtcNow;
+            caseFromStore.JudgeMessageBy = ResolveUserName(request.Name);
+
+            _logger.LogInformation("Bericht van de rechter voor zaal {CaseId}", caseId);
+
+            await _hubContext.Clients.All.SendAsync(
+                "CaseJudgeMessageAdded",
+                caseId,
+                caseFromStore.JudgeMessage,
+                caseFromStore.JudgeMessageAt,
+                caseFromStore.JudgeMessageBy);
+
+            var subject = $"Uw Dossier Live: wijziging zaak {caseFromStore.CaseNumber}";
+            var body =
+             $"Beste,\n\n" +
+             $"Er is een wijziging voor een zaak die je volgt:\n\n" +
+             $"\"{caseFromStore.JudgeMessage}\"\n\n" +
+             $"- Rolnummer: {caseFromStore.CaseNumber}\n" +
+             $"- Kamer: {caseFromStore.Chamber}\n" +
+             $"- Datum: {caseFromStore.Date}\n" +
+             $"- Gepland uur: {caseFromStore.Hour}\n\n" +
+             $"Met vriendelijke groet,\nUw Dossier Live";
+
+            await NotifySubscribersAsync(caseFromStore, subject, body);
+
+            return Ok(new
+            {
+                judgeMessage = caseFromStore.JudgeMessage,
+                judgeMessageAt = caseFromStore.JudgeMessageAt,
+                judgeMessageBy = caseFromStore.JudgeMessageBy,
+            });
+        }
+
         [HttpPost("import")]
         //[Authorize(Roles = "admin")] later terug aanzetten//
         public async Task<ActionResult<CsvImportResult>> ImportCsv(
@@ -257,34 +331,19 @@ namespace HVBA.Backend.Controllers
             if (!string.Equals(previousStatus, statusForUpdate.Status, StringComparison.OrdinalIgnoreCase) &&
                 triggerStatuses.Any(s => string.Equals(s, statusForUpdate.Status, StringComparison.OrdinalIgnoreCase)))
             {
-                var recipients = caseFromStore.SubscriberEmails.Values
-                    .Where(e => !string.IsNullOrWhiteSpace(e))
-                    .Distinct(StringComparer.OrdinalIgnoreCase)
-                    .ToList();
+                var subject = $"Uw Dosieer Systeem: Zaak {caseFromStore.CaseNumber} — Status: {caseFromStore.Status}";
+                var body =
+                    $"Beste,\n\n" +
+                    $"De zaak waarop je geabonneerd bent is zojuist gestart of start binnenkort:\n\n" +
+                    $"- Rolnummer: {caseFromStore.CaseNumber}\n" +
+                    $"- Kamer: {caseFromStore.Chamber}\n" +
+                    $"- Datum: {caseFromStore.Date}\n" +
+                    $"- Gepland uur: {caseFromStore.Hour}\n" +
+                    $"- Vaststellingscode: {caseFromStore.DeterminationCode}\n" +
+                    $"- Huidige status: {caseFromStore.Status}\n\n" +
+                    $"Met vriendelijke groet,\nUw Dossier Live";
 
-                foreach (var email in recipients)
-                {
-                    try
-                    {
-                        var subject = $"HVBA Systeem: Zaak {caseFromStore.CaseNumber} — Status: {caseFromStore.Status}";
-                        var body =
-                            $"Beste,\n\n" +
-                            $"De zaak waarop je geabonneerd bent is zojuist gestart of start binnenkort:\n\n" +
-                            $"- Rolnummer: {caseFromStore.CaseNumber}\n" +
-                            $"- Kamer: {caseFromStore.Chamber}\n" +
-                            $"- Datum: {caseFromStore.Date}\n" +
-                            $"- Gepland uur: {caseFromStore.Hour}\n" +
-                            $"- Vaststellingscode: {caseFromStore.DeterminationCode}\n" +
-                            $"- Huidige status: {caseFromStore.Status}\n\n" +
-                            $"Met vriendelijke groet,\nHVBA Systeem";
-
-                        await _emailService.SendEmailAsync(email, subject, body);
-                    }
-                    catch (Exception ex)
-                    {
-                        _logger.LogError(ex, "Kon notificatiemail niet versturen naar {Email} voor zaak {CaseNumber}", email, caseFromStore.CaseNumber);
-                    }
-                }
+                await NotifySubscribersAsync(caseFromStore, subject, body);
             }
 
             return NoContent();

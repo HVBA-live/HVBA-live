@@ -28,6 +28,8 @@ const JudgeScheduleThead = () => {
         <JudgeScheduleNotification />
         {/* Politiebevestiging */}
         <th className="px-4 py-3 w-16"></th>
+        {/* Politiebevestiging */}
+        <th className="px-4 py-3 w-16"></th>
       </tr>
     </thead>
   );

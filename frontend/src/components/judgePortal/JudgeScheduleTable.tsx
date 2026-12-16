@@ -4,14 +4,21 @@ import RegistryFilterButton from "../filters/RegistryFilterButton";
 import JudgeScheduleTbody from "./table/tbodyTable/JudgeScheduleTbody";
 import JudgeScheduleThead from "./table/theadTable/JudgeScheduleThead";
 import JudgeMobileCards from "./JudgeMobileCards";
-import { getCases, updateCaseStatus, type CaseItem } from "../../api/cases";
+import {
+  getCases,
+  sendJudgeMessage,
+  updateCaseStatus,
+  type CaseItem,
+} from "../../api/cases";
 import { useCaseStatusUpdates } from "../../hooks/useCaseStatusUpdates";
+import { useAuth } from "react-oidc-context";
 
 const JudgeScheduleTable = () => {
   const [selectedRegistry, setSelectedRegistry] = useState<string>("");
   const [selectedChamber, setSelectedChamber] = useState<string>("all");
   const [sessions, setSessions] = useState<CaseItem[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const auth = useAuth();
 
   useCaseStatusUpdates(setSessions);
 
@@ -49,12 +56,31 @@ const JudgeScheduleTable = () => {
 
       setSessions((current) =>
         current.map((session) =>
-          session.id === id ? { ...session, status } : session
-        )
+          session.id === id ? { ...session, status } : session,
+        ),
       );
     } catch (err) {
       alert(err instanceof Error ? err.message : "Onbekende fout");
     }
+  };
+
+  const handleSendMessage = async (caseId: number, message: string) => {
+    const profile = auth.user?.profile;
+    const name =
+      [profile?.given_name, profile?.family_name].filter(Boolean).join(" ") ||
+      profile?.email;
+
+    const result = await sendJudgeMessage(
+      caseId,
+      message,
+      name,
+      auth.user?.access_token,
+    );
+    setSessions((current) =>
+      current.map((session) =>
+        session.id === caseId ? { ...session, ...result } : session,
+      ),
+    );
   };
 
   return (
@@ -78,6 +104,7 @@ const JudgeScheduleTable = () => {
             selectedChamber={selectedChamber}
             selectedRegistry={selectedRegistry}
             onStatusChange={handleStatusChange}
+            onSendMessage={handleSendMessage}
           />
         </div>
 
@@ -90,6 +117,7 @@ const JudgeScheduleTable = () => {
               selectedChamber={selectedChamber}
               selectedRegistry={selectedRegistry}
               onStatusChange={handleStatusChange}
+              onSendMessage={handleSendMessage}
             />
           </table>
         </div>

@@ -20,7 +20,7 @@ const PoliceScheduleTbody = ({
     .filter((session) => session.registry === selectedRegistry)
     .filter(
       (session) =>
-        selectedChamber === "all" || session.chamber === selectedChamber
+        selectedChamber === "all" || session.chamber === selectedChamber,
     );
 
   if (error) {
@@ -67,6 +67,9 @@ const PoliceScheduleTbody = ({
             determinationCode={session.determinationCode}
             status={session.status}
             isConfirmed={session.isPoliceConfirmed}
+            judgeMessage={session.judgeMessage}
+            judgeMessageAt={session.judgeMessageAt}
+            judgeMessageBy={session.judgeMessageBy}
             onToggleConfirm={onToggleConfirm}
           />
         );

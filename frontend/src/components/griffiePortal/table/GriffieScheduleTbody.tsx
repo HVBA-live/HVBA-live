@@ -71,6 +71,9 @@ const GriffieScheduleTbody = ({
             lateReason={session.lateReason}
             lateReasonAt={session.lateReasonAt}
             lateReasonBy={session.lateReasonBy}
+            judgeMessage={session.judgeMessage}
+            judgeMessageAt={session.judgeMessageAt}
+            judgeMessageBy={session.judgeMessageBy}
             isOpen={openFor === session.id}
             isSent={Boolean(session.lateReason)}
             onToggle={() => onToggleOpen(session.id)}

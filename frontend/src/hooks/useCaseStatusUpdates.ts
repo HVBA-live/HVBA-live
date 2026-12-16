@@ -64,6 +64,24 @@ export const useCaseStatusUpdates = (
       },
     );
 
+    connection.on(
+      "CaseJudgeMessageAdded",
+      (
+        id: number,
+        judgeMessage: string,
+        judgeMessageAt: string,
+        judgeMessageBy: string | null,
+      ) => {
+        setSessions((current) =>
+          current.map((session) =>
+            session.id === id
+              ? { ...session, judgeMessage, judgeMessageAt, judgeMessageBy }
+              : session,
+          ),
+        );
+      },
+    );
+
     connection.on("CasesUpdated", (updatedCases: CaseItem[]) => {
       setSessions((current) =>
         updatedCases.map((updated) => {
