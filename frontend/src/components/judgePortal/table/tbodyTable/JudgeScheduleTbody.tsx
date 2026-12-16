@@ -1,5 +1,6 @@
 import JudgeScheduleTableRow from "./JudgeScheduleTableRow";
 import type { CaseItem } from "../../../../api/cases";
+import { useState } from "react";
 
 interface JudgeScheduleTbodyProps {
   sessions: CaseItem[];
@@ -7,6 +8,7 @@ interface JudgeScheduleTbodyProps {
   selectedChamber: string;
   selectedRegistry: string;
   onStatusChange: (id: number, status: string) => void;
+  onSendMessage: (caseId: number, message: string) => Promise<void>;
 }
 
 const JudgeScheduleTbody = ({
@@ -15,7 +17,9 @@ const JudgeScheduleTbody = ({
   selectedChamber,
   selectedRegistry,
   onStatusChange,
+  onSendMessage,
 }: JudgeScheduleTbodyProps) => {
+  const [openFor, setOpenFor] = useState<number | null>(null);
   const filtered = sessions
     .filter((session) => session.registry === selectedRegistry)
     .filter(
@@ -39,7 +43,7 @@ const JudgeScheduleTbody = ({
     return (
       <tbody>
         <tr>
-          <td colSpan={9} className="px-4 py-3.5 text-sm text-gray-500">
+          <td colSpan={10} className="px-4 py-3.5 text-sm text-gray-500">
             Kies eerst een griffie om de zaken te zien.
           </td>
         </tr>
@@ -71,6 +75,17 @@ const JudgeScheduleTbody = ({
             lateReason={session.lateReason}
             lateReasonAt={session.lateReasonAt}
             lateReasonBy={session.lateReasonBy}
+            judgeMessage={session.judgeMessage}
+            judgeMessageAt={session.judgeMessageAt}
+            judgeMessageBy={session.judgeMessageBy}
+            isMessageOpen={openFor === session.id}
+            onToggleMessage={() =>
+              setOpenFor(openFor === session.id ? null : session.id)
+            }
+            onSendMessage={async (message) => {
+              await onSendMessage(session.id, message);
+              setOpenFor(null);
+            }}
             onStatusChange={onStatusChange}
           />
         );

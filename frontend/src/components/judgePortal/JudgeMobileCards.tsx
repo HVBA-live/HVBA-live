@@ -1,5 +1,9 @@
 import type { CaseItem } from "../../api/cases";
 import JudgeStatusBadge from "./JudgeStatusBadge";
+import { useState } from "react";
+import { Megaphone } from "lucide-react";
+import JudgeMessageNote from "../cases/JudgeMessageNote";
+import LateReasonForm from "../cases/LateReasonForm";
 
 interface JudgeMobileCardsProps {
   sessions: CaseItem[];
@@ -7,12 +11,14 @@ interface JudgeMobileCardsProps {
   selectedChamber: string;
   selectedRegistry: string;
   onStatusChange: (id: number, status: string) => void;
+  onSendMessage: (caseId: number, message: string) => Promise<void>;
 }
 
 const getCardBackground = (status: string) => {
   if (status === "Bezig") return "bg-[#edf7f2] border-emerald-200";
   if (status === "Start binnenkort") return "bg-[#fefce8] border-amber-200";
-  if (status === "Beëindigd") return "bg-gray-200 border-gray-300 text-gray-500";
+  if (status === "Beëindigd")
+    return "bg-gray-200 border-gray-300 text-gray-500";
   return "bg-white border-gray-200";
 };
 
@@ -22,12 +28,14 @@ const JudgeMobileCards = ({
   selectedChamber,
   selectedRegistry,
   onStatusChange,
+  onSendMessage,
 }: JudgeMobileCardsProps) => {
+  const [openFor, setOpenFor] = useState<number | null>(null);
   const filtered = sessions
     .filter((session) => session.registry === selectedRegistry)
     .filter(
       (session) =>
-        selectedChamber === "all" || session.chamber === selectedChamber
+        selectedChamber === "all" || session.chamber === selectedChamber,
     );
 
   if (error) {
@@ -65,13 +73,15 @@ const JudgeMobileCards = ({
               minute: "2-digit",
             })
           : null;
-        const details = [time, session.lateReasonBy].filter(Boolean).join(" · ");
+        const details = [time, session.lateReasonBy]
+          .filter(Boolean)
+          .join(" · ");
 
         return (
           <div
             key={session.id}
             className={`rounded-xl border p-4 shadow-sm space-y-3 ${getCardBackground(
-              session.status
+              session.status,
             )}`}
           >
             <div className="flex items-center justify-between gap-2">
@@ -128,6 +138,14 @@ const JudgeMobileCards = ({
                   <span className="text-amber-600"> · {details}</span>
                 )}
               </div>
+            )}
+
+            {session.judgeMessage && (
+              <JudgeMessageNote
+                message={session.judgeMessage}
+                messageAt={session.judgeMessageAt}
+                messageBy={session.judgeMessageBy}
+              />
             )}
 
             <div className="flex items-center justify-between pt-1">
@@ -292,6 +310,27 @@ const JudgeMobileCards = ({
                 </div>
               )}
             </div>
+            <button
+              type="button"
+              aria-expanded={openFor === session.id}
+              onClick={() =>
+                setOpenFor(openFor === session.id ? null : session.id)
+              }
+              className="w-full py-2 px-3 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 border border-[#d7e1ed] bg-white text-[#07376c] hover:bg-[#f0f4f9] transition-colors cursor-pointer"
+            >
+              <Megaphone className="w-3.5 h-3.5" />
+              <span>Wijziging melden</span>
+            </button>
+
+            {openFor === session.id && (
+              <LateReasonForm
+                placeholder="Wijziging aan de zitting"
+                onSend={async (message) => {
+                  await onSendMessage(session.id, message);
+                  setOpenFor(null);
+                }}
+              />
+            )}
           </div>
         );
       })}
