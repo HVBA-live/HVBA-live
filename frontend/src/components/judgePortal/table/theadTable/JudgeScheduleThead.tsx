@@ -6,7 +6,11 @@ import JudgeScheduleDeterminationCode from "./JudgeScheduleDeterminationCode";
 import JudgeScheduleStatus from "./JudgeScheduleStatus";
 import JudgeScheduleNotification from "./JudgeScheduleNotification";
 
-const JudgeScheduleThead = () => {
+interface JudgeScheduleTheadProps {
+  canMove: boolean;
+}
+
+const JudgeScheduleThead = ({canMove}: JudgeScheduleTheadProps) => {
   return (
     <thead>
       <tr className="bg-gray-50/80 border-b border-gray-200 text-xs font-semibold text-gray-600">
@@ -31,7 +35,7 @@ const JudgeScheduleThead = () => {
         {/* Bericht */}
         <th className="px-4 py-3 w-16"></th>
         {/* Verschuiven */}
-        <th className="px-2 py-3 w-20"></th>
+        {canMove && <th className="pl-2 pr-4 py-3 w-24"></th>}
       </tr>
     </thead>
   );

@@ -127,7 +127,7 @@ const JudgeScheduleTable = () => {
         />
       )}
       <div className="w-full max-w-6xl mx-auto px-4 mb-10">
-        <div className="block min-[1100px]:hidden">
+        <div className="block min-[1150px]:hidden">
           <JudgeMobileCards
             sessions={sessions}
             error={error}
@@ -140,9 +140,9 @@ const JudgeScheduleTable = () => {
           />
         </div>
 
-        <div className="hidden min-[1100px]:block border border-gray-200 rounded-lg overflow-hidden bg-white shadow-sm">
-          <table className="w-full text-left border-collapse">
-            <JudgeScheduleThead />
+        <div className="hidden min-[1150px]:block border border-gray-200 rounded-lg overflow-x-auto bg-white shadow-sm">
+          <table className="w-full text-left border-collapse [&_th]:px-3 [&_td]:px-3">
+            <JudgeScheduleThead canMove={selectedChamber !== "all"}/>
             <JudgeScheduleTbody
               sessions={sessions}
               error={error}

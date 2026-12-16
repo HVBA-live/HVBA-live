@@ -69,6 +69,7 @@ const JudgeScheduleTableRow = ({
   canMove,
   onMove,
 }: JudgeScheduleTableRowProps) => {
+  const columnCount = canMove ? 11 : 10
   return (
     <>
       <tr className={`border-b border-gray-100 ${getBackGroundColor(status)}`}>
@@ -92,11 +93,11 @@ const JudgeScheduleTableRow = ({
           hasMessage={Boolean(judgeMessage)}
           onToggle={onToggleMessage}
         />
-        <JudgeScheduleMoveData index={index} isFirst={isFirst} isLast={isLast} canMove={canMove} onMove={onMove}/>
+        {canMove && <JudgeScheduleMoveData index={index} isFirst={isFirst} isLast={isLast} canMove={canMove} onMove={onMove}/>}
       </tr>
       {lateReason && (
         <LateReasonRow
-          colSpan={11}
+          colSpan={columnCount}
           reason={lateReason}
           reasonAt={lateReasonAt}
           reasonBy={lateReasonBy}
@@ -104,7 +105,7 @@ const JudgeScheduleTableRow = ({
       )}
       {judgeMessage && (
         <JudgeMessageRow
-          colSpan={11}
+          colSpan={columnCount}
           message={judgeMessage}
           messageAt={judgeMessageAt}
           messageBy={judgeMessageBy}
@@ -112,7 +113,7 @@ const JudgeScheduleTableRow = ({
       )}
       {isMessageOpen && (
         <tr className="border-b border-gray-100 bg-gray-50">
-          <td colSpan={11} className="px-4 py-3">
+          <td colSpan={columnCount} className="px-4 py-3">
             <LateReasonForm
               placeholder="Wijziging aan de zitting, bv. verplaatst naar zaal 3"
               onSend={onSendMessage}

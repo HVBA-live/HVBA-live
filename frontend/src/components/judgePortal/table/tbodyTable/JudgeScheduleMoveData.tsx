@@ -9,12 +9,8 @@ interface JudgeScheduleMoveDataProps {
 }
 
 const JudgeScheduleMoveData = ({index,isFirst,isLast,canMove,onMove,}: JudgeScheduleMoveDataProps) => {
-  if (!canMove) {
-    return <td className="px-2 py-3.5"></td>;
-  }
-
   return (
-    <td className="px-2 py-3.5">
+    <td className="pl-2 pr-4 py-3.5 whitespace-nowrap">
       <div className="flex items-center gap-1">
         <button
           type="button"

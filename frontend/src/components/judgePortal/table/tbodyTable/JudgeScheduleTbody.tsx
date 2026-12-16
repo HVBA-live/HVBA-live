@@ -37,7 +37,7 @@ const JudgeScheduleTbody = ({
     return (
       <tbody>
         <tr>
-          <td colSpan={11} className="px-4 py-3.5 text-sm text-red-600">
+          <td colSpan={canMove ? 11 : 10} className="px-4 py-3.5 text-sm text-red-600">
             {error}
           </td>
         </tr>
@@ -49,7 +49,7 @@ const JudgeScheduleTbody = ({
     return (
       <tbody>
         <tr>
-          <td colSpan={11} className="px-4 py-3.5 text-sm text-gray-500">
+          <td colSpan={canMove ? 11 : 10} className="px-4 py-3.5 text-sm text-gray-500">
             Kies eerst een griffie om de zaken te zien.
           </td>
         </tr>
