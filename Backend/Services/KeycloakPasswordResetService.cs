@@ -7,6 +7,7 @@ using System.Security.Cryptography;
 using System.Text.Json.Serialization;
 using System.Threading;
 using System.Threading.Tasks;
+using HVBA.Backend.Controllers;
 using MailKit;
 using MailKit.Net.Smtp;
 using MailKit.Security;
@@ -28,17 +29,20 @@ namespace HVBA.Backend.Services
         private readonly IConfiguration _config;
         private readonly ILogger<KeycloakPasswordResetService> _logger;
         private readonly IOneTimePasswordStore _passwordStore;
+        private readonly IPolicePasswordSettingsStore _settingsStore;
 
         public KeycloakPasswordResetService(
-            HttpClient httpClient, 
+            HttpClient httpClient,
             IConfiguration config,
             ILogger<KeycloakPasswordResetService> logger,
-            IOneTimePasswordStore passwordStore)
+            IOneTimePasswordStore passwordStore,
+            IPolicePasswordSettingsStore settingsStore)
         {
             _httpClient = httpClient;
             _config = config;
             _logger = logger;
             _passwordStore = passwordStore;
+            _settingsStore = settingsStore;
         }
 
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -49,15 +53,27 @@ namespace HVBA.Backend.Services
             {
                 try
                 {
-                    _logger.LogInformation("Automatische wekelijkse wachtwoord reset wordt uitgevoerd...");
-                    await ResetUserPasswordAndSendEmailAsync();
+                    var settings = _settingsStore.Get();
+
+                    if (settings.AutoResetEnabled)
+                    {
+                        var due = settings.LastResetUtc == null ||
+                                  DateTime.UtcNow - settings.LastResetUtc.Value >= TimeSpan.FromDays(settings.IntervalDays);
+
+                        if (due)
+                        {
+                            _logger.LogInformation("Automatische wachtwoord reset voor politie-account (interval: {Days} dagen) wordt uitgevoerd...", settings.IntervalDays);
+                            await ResetUserPasswordAndSendEmailAsync();
+                        }
+                    }
                 }
                 catch (Exception ex)
                 {
                     _logger.LogError(ex, "Fout opgetreden tijdens automatische wachtwoord reset.");
                 }
 
-                await Task.Delay(TimeSpan.FromDays(7), stoppingToken);
+                // Controleer elk uur zodat wijzigingen in de UI snel opgepikt worden
+                await Task.Delay(TimeSpan.FromHours(1), stoppingToken);
             }
         }
 
@@ -108,15 +124,17 @@ namespace HVBA.Backend.Services
                 throw new Exception($"Keycloak Reset API fout ({resetResponse.StatusCode}): {errorBody}");
             }
 
+            var settings = _settingsStore.Get();
             var token = _passwordStore.StorePassword(newPassword, TimeSpan.FromHours(24));
             var baseUrl = _config["App:BaseUrl"]?.TrimEnd('/');
             var revealLink = $"{baseUrl}/wachtwoord/{token}";
 
-            await SendEmailAsync(targetUserEmail!, revealLink);
+            await SendEmailAsync(targetUserEmail!, revealLink, settings.IntervalDays);
+            _settingsStore.UpdateLastReset(DateTime.UtcNow);
             _logger.LogInformation("Wachtwoord succesvol gewijzigd en eenmalige link gemaild.");
         }
 
-        private async Task SendEmailAsync(string toEmail, string revealLink)
+        private async Task SendEmailAsync(string toEmail, string revealLink, int intervalDays)
         {
             var fromName = _config["Smtp:FromName"] ?? "HVBA Live";
             var fromEmail = _config["Smtp:FromEmail"] ?? "noreply@hvba.be";
@@ -133,15 +151,13 @@ namespace HVBA.Backend.Services
             message.Body = new TextPart("plain")
             {
                 Text = $"Hallo,\n\n" +
-                       $"Klik op onderstaande link om je nieuwe wachtwoord voor de komende 7 dagen te bekijken.\n" +
+                       $"Klik op onderstaande link om je nieuwe wachtwoord voor de komende {intervalDays} dagen te bekijken.\n" +
                        $"Let op: de link werkt maar één keer en na het klikken blijft het wachtwoord slechts 30 seconden zichtbaar.\n\n" +
                        $"{revealLink}\n\n" +
                        $"Met vriendelijke groet,\nHet HVBA Team"
             };
 
             using var smtp = new SmtpClient();
-
-            // SecureSocketOptions.Auto werkt zowel voor Mailpit (zonder TLS) als productie-SMTP (met StartTLS)
             await smtp.ConnectAsync(smtpHost, smtpPort, SecureSocketOptions.Auto);
 
             if (!string.IsNullOrWhiteSpace(smtpUser) && !string.IsNullOrWhiteSpace(smtpPass))
