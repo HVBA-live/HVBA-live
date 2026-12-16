@@ -16,6 +16,9 @@ namespace HVBA.Backend.Models
         public string? LateReason { get; set; }
         public DateTime? LateReasonAt { get; set; }
         public string? LateReasonBy { get; set;}
+        public string? JudgeMessage { get; set; }
+        public DateTime? JudgeMessageAt { get; set; }
+        public string? JudgeMessageBy { get; set; }
 
         [JsonIgnore]
         public HashSet<string> SubscriberIds { get; set; } = new();
