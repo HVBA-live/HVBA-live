@@ -23,6 +23,8 @@ const PoliceScheduleTbody = ({
         selectedChamber === "all" || session.chamber === selectedChamber
     );
 
+    const sorted = selectedChamber === "all" ? [...filtered].sort((a,b) => a.hour.localeCompare(b.hour)) : filtered;
+
   if (error) {
     return (
       <tbody>
@@ -51,7 +53,7 @@ const PoliceScheduleTbody = ({
 
   return (
     <tbody className="text-sm">
-      {filtered.map((session) => {
+      {sorted.map((session) => {
         chamberCounters[session.chamber] =
           (chamberCounters[session.chamber] || 0) + 1;
         const rowNumber = chamberCounters[session.chamber];

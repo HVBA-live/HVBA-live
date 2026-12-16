@@ -9,6 +9,7 @@ import JudgeSchedulePoliceCheckData from "./JudgeSchedulePoliceCheckData";
 import JudgeScheduleCaseNumberData from "./JudgeScheduleCaseNumberData";
 import type { ScheduleTableRowProps } from "../../../../types";
 import LateReasonRow from "../../../cases/LateReasonRow";
+import JudgeScheduleMoveData from "./JudgeScheduleMoveData";
 
 interface JudgeScheduleTableRowProps extends ScheduleTableRowProps {
   id: number;
@@ -19,6 +20,11 @@ interface JudgeScheduleTableRowProps extends ScheduleTableRowProps {
   lateReasonAt?: string | null;
   lateReasonBy?: string | null;
   onStatusChange: (id: number, status: string) => void;
+  index: number;
+  isFirst: boolean;
+  isLast: boolean;
+  canMove: boolean;
+  onMove: (fromIndex: number, toIndex: number) => void;
 }
 
 const getBackGroundColor = (status: string) => {
@@ -42,6 +48,11 @@ const JudgeScheduleTableRow = ({
   lateReasonAt,
   lateReasonBy,
   onStatusChange,
+  index,
+  isFirst,
+  isLast,
+  canMove,
+  onMove,
 }: JudgeScheduleTableRowProps) => {
   return (
     <>
@@ -61,10 +72,11 @@ const JudgeScheduleTableRow = ({
         />
         <JudgeScheduleNotificationData subscriberCount={subscriberCount} />
         <JudgeSchedulePoliceCheckData isPoliceConfirmed={isPoliceConfirmed} />
+        <JudgeScheduleMoveData index={index} isFirst={isFirst} isLast={isLast} canMove={canMove} onMove={onMove}/>
       </tr>
       {lateReason && (
         <LateReasonRow
-          colSpan={9}
+          colSpan={10}
           reason={lateReason}
           reasonAt={lateReasonAt}
           reasonBy={lateReasonBy}

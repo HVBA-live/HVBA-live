@@ -7,6 +7,8 @@ interface JudgeScheduleTbodyProps {
   selectedChamber: string;
   selectedRegistry: string;
   onStatusChange: (id: number, status: string) => void;
+  onMove: (fromIndex: number, toIndex: number) => void;
+  canMove: boolean;
 }
 
 const JudgeScheduleTbody = ({
@@ -15,6 +17,8 @@ const JudgeScheduleTbody = ({
   selectedChamber,
   selectedRegistry,
   onStatusChange,
+  onMove,
+  canMove,
 }: JudgeScheduleTbodyProps) => {
   const filtered = sessions
     .filter((session) => session.registry === selectedRegistry)
@@ -23,11 +27,13 @@ const JudgeScheduleTbody = ({
         selectedChamber === "all" || session.chamber === selectedChamber,
     );
 
+    const sorted = selectedChamber === "all" ? [...filtered].sort((a,b) => a.hour.localeCompare(b.hour)) : filtered;
+
   if (error) {
     return (
       <tbody>
         <tr>
-          <td colSpan={9} className="px-4 py-3.5 text-sm text-red-600">
+          <td colSpan={10} className="px-4 py-3.5 text-sm text-red-600">
             {error}
           </td>
         </tr>
@@ -39,7 +45,7 @@ const JudgeScheduleTbody = ({
     return (
       <tbody>
         <tr>
-          <td colSpan={9} className="px-4 py-3.5 text-sm text-gray-500">
+          <td colSpan={10} className="px-4 py-3.5 text-sm text-gray-500">
             Kies eerst een griffie om de zaken te zien.
           </td>
         </tr>
@@ -51,7 +57,7 @@ const JudgeScheduleTbody = ({
 
   return (
     <tbody className="text-sm">
-      {filtered.map((session) => {
+      {sorted.map((session, index) => {
         chamberCounters[session.chamber] =
           (chamberCounters[session.chamber] || 0) + 1;
         const rowNumber = chamberCounters[session.chamber];
@@ -72,6 +78,11 @@ const JudgeScheduleTbody = ({
             lateReasonAt={session.lateReasonAt}
             lateReasonBy={session.lateReasonBy}
             onStatusChange={onStatusChange}
+            index={index}
+            isFirst={index === 0}
+            isLast={index === filtered.length - 1}
+            canMove={canMove}
+            onMove={onMove}
           />
         );
       })}

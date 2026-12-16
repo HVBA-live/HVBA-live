@@ -30,6 +30,8 @@ const PoliceMobileCards = ({
         selectedChamber === "all" || session.chamber === selectedChamber
     );
 
+    const sorted = selectedChamber === "all" ? [...filtered].sort((a,b) => a.hour.localeCompare(b.hour)) : filtered;
+
   if (error) {
     return (
       <div className="p-4 rounded-lg border border-red-200 bg-red-50 text-sm text-red-600">
@@ -50,7 +52,7 @@ const PoliceMobileCards = ({
 
   return (
     <div className="space-y-3.5">
-      {filtered.map((session) => {
+      {sorted.map((session) => {
         chamberCounters[session.chamber] =
           (chamberCounters[session.chamber] || 0) + 1;
         const rowNumber = chamberCounters[session.chamber];

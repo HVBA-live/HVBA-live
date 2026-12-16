@@ -183,3 +183,22 @@ export const importCasesCsv = async (
 
   return await response.json();
 };
+
+export const updateCaseOrder = async (registry: string,chamber: string,caseIds: number[],): Promise<void> => {
+  try {
+    const response = await fetch(`${apiUrl}/api/cases/order`, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ registry, chamber, caseIds }),
+    });
+
+    if (!response.ok) {
+      throw new Error(`Fout bij opslaan volgorde: ${response.status}`);
+    }
+  } catch (error) {
+    console.error("updateCaseOrder mislukt:", error);
+    throw new Error("Kan de volgorde niet opslaan. Draait de backend?");
+  }
+};
