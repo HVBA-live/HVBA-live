@@ -1,5 +1,6 @@
 
 import { useState } from "react";
+import TermsSettings from "./TermsSettings";
 
 type EmailTemplate = { id: string; label: string; subject: string; body: string };
 
@@ -154,5 +155,7 @@ export default function NotificationSettings() {
         ✓ Wijzigingen bevestigd.
       </p>}
     </section>
+
+    <TermsSettings/>
   </div>;
 }
