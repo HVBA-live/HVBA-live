@@ -5,7 +5,7 @@ import PoliceScheduleCaseNumberData from "../../policePortal/table/tbodyTable/Po
 import PoliceScheduleDeterminationCodeData from "../../policePortal/table/tbodyTable/PoliceScheduleDeterminationCodeData";
 import PoliceScheduleStatusData from "../../policePortal/table/tbodyTable/PoliceScheduleStatusData";
 import GriffieScheduleReasonData from "./GriffieScheduleReasonData";
-import LateReasonForm from "./LateReasonForm";
+import LateReasonForm from "../../cases/LateReasonForm";
 import LateReasonRow from "../../cases/LateReasonRow";
 import type { ScheduleTableRowProps } from "../../../types";
 
