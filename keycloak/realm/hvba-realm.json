@@ -110,6 +110,7 @@
           "client": {
             "realm-management": [
               "manage-users",
+              "manage-realm",
               "query-users",
               "view-realm",
               "view-users"

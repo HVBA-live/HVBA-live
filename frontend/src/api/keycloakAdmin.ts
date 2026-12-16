@@ -175,3 +175,43 @@ export const resetPassword = async (
   });
   await request(token, `/users/${userId}/logout`, "POST");
 };
+
+const termsKey = "termsText";
+const termsLocale = "nl";
+
+export const getTermsText = async (token : string) : Promise<string | null> => {
+  const response = await request(token, `/localization/${termsLocale}`);
+  const texts: Record<string, string> = await response.json();
+  return texts[termsKey] ?? null;
+}
+
+export const saveTermsText = async (token: string, text: string): Promise<void> => {
+  const response = await fetch(`${baseUrl}/localization/${termsLocale}/${termsKey}`, 
+    {
+    method: "PUT",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "text/plain", 
+    },
+    body: text,
+  });
+
+  if (!response.ok) {
+    throw new Error(`Request failed: ${response.status}`);
+  }
+};
+
+export const resetTermsText = async (token: string): Promise<void> => {
+  const response = await fetch(`${baseUrl}/localization/${termsLocale}/${termsKey}`,
+  {
+    method: "DELETE",
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+
+  if (!response.ok && response.status !== 404){
+    throw new Error(`Request failed: ${response.status}`);
+    
+  };
+};
