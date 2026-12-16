@@ -6,11 +6,15 @@ import PoliceScheduleStatusData from "./PoliceScheduleStatusData";
 import PoliceScheduleNotificationData from "./PoliceScheduleNotificationData";
 import PoliceScheduleCaseNumberData from "./PoliceScheduleCaseNumberData";
 import type { ScheduleTableRowProps } from "../../../../types";
+import JudgeMessageRow from "../../../cases/JudgeMessageRow";
 
 interface PoliceScheduleTableRowProps extends ScheduleTableRowProps {
   id: number;
   rowNumber: number;
   isConfirmed: boolean;
+  judgeMessage?: string | null;
+  judgeMessageAt?: string | null;
+  judgeMessageBy?: string | null;
   onToggleConfirm: (id: number) => void;
 }
 
@@ -30,21 +34,36 @@ const PoliceScheduleTableRow = ({
   determinationCode,
   status,
   isConfirmed,
+  judgeMessage,
+  judgeMessageAt,
+  judgeMessageBy,
   onToggleConfirm,
 }: PoliceScheduleTableRowProps) => {
   return (
-    <tr className={`border-b border-gray-100 ${getBackGroundColor(status)}`}>
-      <PoliceScheduleNumberData rowNumber={rowNumber} />
-      <PoliceScheduleHourData hour={hour} />
-      <PoliceScheduleChamberData chamber={chamber} />
-      <PoliceScheduleCaseNumberData caseNumber={caseNumber} />
-      <PoliceScheduleDeterminationCodeData determinationCode={determinationCode} />
-      <PoliceScheduleStatusData status={status} />
-      <PoliceScheduleNotificationData
-        isConfirmed={isConfirmed}
-        onToggleConfirm={() => onToggleConfirm(id)}
-      />
-    </tr>
+    <>
+      <tr className={`border-b border-gray-100 ${getBackGroundColor(status)}`}>
+        <PoliceScheduleNumberData rowNumber={rowNumber} />
+        <PoliceScheduleHourData hour={hour} />
+        <PoliceScheduleChamberData chamber={chamber} />
+        <PoliceScheduleCaseNumberData caseNumber={caseNumber} />
+        <PoliceScheduleDeterminationCodeData
+          determinationCode={determinationCode}
+        />
+        <PoliceScheduleStatusData status={status} />
+        <PoliceScheduleNotificationData
+          isConfirmed={isConfirmed}
+          onToggleConfirm={() => onToggleConfirm(id)}
+        />
+      </tr>
+      {judgeMessage && (
+        <JudgeMessageRow
+          colSpan={7}
+          message={judgeMessage}
+          messageAt={judgeMessageAt}
+          messageBy={judgeMessageBy}
+        />
+      )}
+    </>
   );
 };
 

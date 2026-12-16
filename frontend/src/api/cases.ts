@@ -11,6 +11,9 @@ export interface CaseItem extends ScheduleTableRowProps {
   lateReasonAt?: string | null;
   lateReasonBy?: string | null;
   sortOrder: number;
+  judgeMessage?: string | null;
+  judgeMessageAt?: string | null;
+  judgeMessageBy?: string | null;
 }
 
 export interface SubscriptionToggleResult {
@@ -136,6 +139,44 @@ export const sendLateReason = async (
   } catch (error) {
     console.error("sendLateReason mislukt:", error);
     throw new Error("Kan de reden niet doorgeven. Draait de backend?");
+  }
+};
+
+export const sendJudgeMessage = async (
+  caseId: number,
+  message: string,
+  name?: string,
+  accessToken?: string,
+): Promise<{
+  judgeMessage: string;
+  judgeMessageAt: string;
+  judgeMessageBy: string | null;
+}> => {
+  try {
+    const headers: HeadersInit = {
+      "Content-Type": "application/json",
+    };
+    if (accessToken) {
+      headers["Authorization"] = `Bearer ${accessToken}`;
+    }
+
+    const response = await fetch(
+      `${apiUrl}/api/cases/${caseId}/judge-message`,
+      {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ message, name }),
+      },
+    );
+
+    if (!response.ok) {
+      throw new Error(`Fout bij versturen bericht: ${response.status}`);
+    }
+
+    return await response.json();
+  } catch (error) {
+    console.error("sendJudgeMessage mislukt:", error);
+    throw new Error("Kan het bericht niet versturen. Draait de backend?");
   }
 };
 

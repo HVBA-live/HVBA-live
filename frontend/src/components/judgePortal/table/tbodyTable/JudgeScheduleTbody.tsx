@@ -1,5 +1,6 @@
 import JudgeScheduleTableRow from "./JudgeScheduleTableRow";
 import type { CaseItem } from "../../../../api/cases";
+import { useState } from "react";
 
 interface JudgeScheduleTbodyProps {
   sessions: CaseItem[];
@@ -9,6 +10,7 @@ interface JudgeScheduleTbodyProps {
   onStatusChange: (id: number, status: string) => void;
   onMove: (fromIndex: number, toIndex: number) => void;
   canMove: boolean;
+  onSendMessage: (caseId: number, message: string) => Promise<void>;
 }
 
 const JudgeScheduleTbody = ({
@@ -19,7 +21,9 @@ const JudgeScheduleTbody = ({
   onStatusChange,
   onMove,
   canMove,
+  onSendMessage,
 }: JudgeScheduleTbodyProps) => {
+  const [openFor, setOpenFor] = useState<number | null>(null);
   const filtered = sessions
     .filter((session) => session.registry === selectedRegistry)
     .filter(
@@ -33,7 +37,7 @@ const JudgeScheduleTbody = ({
     return (
       <tbody>
         <tr>
-          <td colSpan={10} className="px-4 py-3.5 text-sm text-red-600">
+          <td colSpan={11} className="px-4 py-3.5 text-sm text-red-600">
             {error}
           </td>
         </tr>
@@ -45,7 +49,7 @@ const JudgeScheduleTbody = ({
     return (
       <tbody>
         <tr>
-          <td colSpan={10} className="px-4 py-3.5 text-sm text-gray-500">
+          <td colSpan={11} className="px-4 py-3.5 text-sm text-gray-500">
             Kies eerst een griffie om de zaken te zien.
           </td>
         </tr>
@@ -77,10 +81,21 @@ const JudgeScheduleTbody = ({
             lateReason={session.lateReason}
             lateReasonAt={session.lateReasonAt}
             lateReasonBy={session.lateReasonBy}
+            judgeMessage={session.judgeMessage}
+            judgeMessageAt={session.judgeMessageAt}
+            judgeMessageBy={session.judgeMessageBy}
+            isMessageOpen={openFor === session.id}
+            onToggleMessage={() =>
+              setOpenFor(openFor === session.id ? null : session.id)
+            }
+            onSendMessage={async (message) => {
+              await onSendMessage(session.id, message);
+              setOpenFor(null);
+            }}
             onStatusChange={onStatusChange}
             index={index}
             isFirst={index === 0}
-            isLast={index === filtered.length - 1}
+            isLast={index === sorted.length - 1}
             canMove={canMove}
             onMove={onMove}
           />

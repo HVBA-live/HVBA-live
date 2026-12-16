@@ -20,7 +20,7 @@ const LawyerScheduleTbody = ({
     .filter((session) => session.registry === selectedRegistry)
     .filter(
       (session) =>
-        selectedChamber === "all" || session.chamber === selectedChamber
+        selectedChamber === "all" || session.chamber === selectedChamber,
     );
 
     const sorted = selectedChamber === "all" ? [...filtered].sort((a,b) => a.hour.localeCompare(b.hour)) : filtered;
@@ -61,6 +61,9 @@ const LawyerScheduleTbody = ({
           determinationCode={session.determinationCode}
           status={session.status}
           isSubscribed={session.isSubscribed}
+          judgeMessage={session.judgeMessage}
+          judgeMessageAt={session.judgeMessageAt}
+          judgeMessageBy={session.judgeMessageBy}
           onToggleSubscribe={onToggleSubscribe}
         />
       ))}

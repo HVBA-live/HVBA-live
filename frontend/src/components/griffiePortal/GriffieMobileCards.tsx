@@ -1,7 +1,8 @@
 import { Check, Clock } from "lucide-react";
 import type { CaseItem } from "../../api/cases";
 import PoliceStatusBadge from "../policePortal/PoliceStatusBadge";
-import LateReasonForm from "./table/LateReasonForm";
+import LateReasonForm from "../cases/LateReasonForm";
+import JudgeMessageNote from "../cases/JudgeMessageNote";
 
 interface GriffieMobileCardsProps {
   sessions: CaseItem[];
@@ -73,7 +74,9 @@ const GriffieMobileCards = ({
               minute: "2-digit",
             })
           : null;
-        const details = [time, session.lateReasonBy].filter(Boolean).join(" · ");
+        const details = [time, session.lateReasonBy]
+          .filter(Boolean)
+          .join(" · ");
 
         let buttonColors =
           "border-[#d7e1ed] bg-white text-[#07376c] hover:bg-[#f0f4f9]";
@@ -145,6 +148,14 @@ const GriffieMobileCards = ({
               </div>
             )}
 
+            {session.judgeMessage && (
+              <JudgeMessageNote
+                message={session.judgeMessage}
+                messageAt={session.judgeMessageAt}
+                messageBy={session.judgeMessageBy}
+              />
+            )}
+
             <div className="pt-1">
               <button
                 type="button"
@@ -158,9 +169,7 @@ const GriffieMobileCards = ({
                   <Clock className="w-3.5 h-3.5" />
                 )}
                 <span>
-                  {isSent
-                    ? "Melding verstuurd (wijzigen)"
-                    : "Melding"}
+                  {isSent ? "Melding verstuurd (wijzigen)" : "Melding"}
                 </span>
               </button>
             </div>
