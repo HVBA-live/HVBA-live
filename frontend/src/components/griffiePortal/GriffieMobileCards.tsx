@@ -2,6 +2,7 @@ import { Check, Clock } from "lucide-react";
 import type { CaseItem } from "../../api/cases";
 import PoliceStatusBadge from "../policePortal/PoliceStatusBadge";
 import LateReasonForm from "../cases/LateReasonForm";
+import JudgeMessageNote from "../cases/JudgeMessageNote";
 
 interface GriffieMobileCardsProps {
   sessions: CaseItem[];
@@ -143,6 +144,14 @@ const GriffieMobileCards = ({
                   <span className="text-amber-600"> · {details}</span>
                 )}
               </div>
+            )}
+
+            {session.judgeMessage && (
+              <JudgeMessageNote
+                message={session.judgeMessage}
+                messageAt={session.judgeMessageAt}
+                messageBy={session.judgeMessageBy}
+              />
             )}
 
             <div className="pt-1">

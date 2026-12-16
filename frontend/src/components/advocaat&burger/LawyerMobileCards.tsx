@@ -1,5 +1,6 @@
 import type { CaseItem } from "../../api/cases";
 import LawyerStatusBadge from "./LawyerStatusBadge";
+import JudgeMessageNote from "../cases/JudgeMessageNote";
 
 interface LawyerMobileCardsProps {
   sessions: CaseItem[];
@@ -12,7 +13,8 @@ interface LawyerMobileCardsProps {
 const getCardBackground = (status: string) => {
   if (status === "Bezig") return "bg-[#edf7f2] border-emerald-200";
   if (status === "Start binnenkort") return "bg-[#fefce8] border-amber-200";
-  if (status === "Beëindigd") return "bg-gray-200 border-gray-300 text-gray-500";
+  if (status === "Beëindigd")
+    return "bg-gray-200 border-gray-300 text-gray-500";
   return "bg-white border-gray-200";
 };
 
@@ -27,7 +29,7 @@ const LawyerMobileCards = ({
     .filter((session) => session.registry === selectedRegistry)
     .filter(
       (session) =>
-        selectedChamber === "all" || session.chamber === selectedChamber
+        selectedChamber === "all" || session.chamber === selectedChamber,
     );
 
   if (error) {
@@ -52,7 +54,7 @@ const LawyerMobileCards = ({
         <div
           key={session.id}
           className={`rounded-xl border p-4 shadow-sm space-y-3 ${getCardBackground(
-            session.status
+            session.status,
           )}`}
         >
           {/* Bovenste rij: Uur • Kamer + Statusbadge */}
@@ -99,6 +101,14 @@ const LawyerMobileCards = ({
               </span>
             </p>
           </div>
+
+          {session.judgeMessage && (
+            <JudgeMessageNote
+              message={session.judgeMessage}
+              messageAt={session.judgeMessageAt}
+              messageBy={session.judgeMessageBy}
+            />
+          )}
 
           {/* Abonneer-knop */}
           <div className="pt-1">

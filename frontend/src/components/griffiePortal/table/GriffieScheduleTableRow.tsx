@@ -8,12 +8,16 @@ import GriffieScheduleReasonData from "./GriffieScheduleReasonData";
 import LateReasonForm from "../../cases/LateReasonForm";
 import LateReasonRow from "../../cases/LateReasonRow";
 import type { ScheduleTableRowProps } from "../../../types";
+import JudgeMessageRow from "../../cases/JudgeMessageRow";
 
 interface GriffieScheduleTableRowProps extends ScheduleTableRowProps {
   rowNumber: number;
   lateReason?: string | null;
   lateReasonAt?: string | null;
   lateReasonBy?: string | null;
+  judgeMessage?: string | null;
+  judgeMessageAt?: string | null;
+  judgeMessageBy?: string | null;
   isOpen: boolean;
   isSent: boolean;
   onToggle: () => void;
@@ -37,6 +41,9 @@ const GriffieScheduleTableRow = ({
   lateReason,
   lateReasonAt,
   lateReasonBy,
+  judgeMessage,
+  judgeMessageAt,
+  judgeMessageBy,
   isOpen,
   isSent,
   onToggle,
@@ -65,6 +72,14 @@ const GriffieScheduleTableRow = ({
           reason={lateReason}
           reasonAt={lateReasonAt}
           reasonBy={lateReasonBy}
+        />
+      )}
+      {judgeMessage && (
+        <JudgeMessageRow
+          colSpan={7}
+          message={judgeMessage}
+          messageAt={judgeMessageAt}
+          messageBy={judgeMessageBy}
         />
       )}
       {isOpen && (
