@@ -291,5 +291,52 @@ namespace HVBA.Backend.Controllers
 
             return NoContent();
         }
+
+        [HttpPut("order")]
+        public async Task<IActionResult> UpdateOrder([FromBody] CaseOrderUpdateDto request)
+        {
+            if (request.CaseIds.Count == 0)
+            {
+                return BadRequest(new {message = "Geef de zaken in de nieuwe volgorde mee."});
+            }
+
+            if (request.CaseIds.Distinct().Count() != request.CaseIds.Count)
+            {
+                return BadRequest( new {message = "Een zaak mag maar 1 keer in de lijst staan."});
+            }
+
+            List<CaseDto> updatedCases;
+
+            lock (_dataStore.Cases)
+            {
+                var chamberCases = _dataStore.Cases
+                                   .Where(c => c.Registry == request.Registry && c.Chamber == request.Chamber)
+                                   .ToList();
+
+                bool allInChamber = request.CaseIds.All(id => chamberCases.Any(c => c.Id == id));
+
+                if (chamberCases.Count != request.CaseIds.Count || !allInChamber)
+                {
+                    return BadRequest(new { message = "De lijst komt niet overeen met de zaken van deze kamer." });
+                }
+
+                for (int index = 0; index < request.CaseIds.Count; index++)
+                {
+                    var caseItem = chamberCases.First(c => c.Id == request.CaseIds[index]);
+                    caseItem.SortOrder = index + 1;
+                }
+
+                updatedCases = _dataStore.Cases
+                    .OrderBy(c => c.Chamber)
+                    .ThenBy(c => c.SortOrder)
+                    .ToList();
+            }
+
+            _logger.LogInformation("Volgorde aangepast voor {Registry} kamer {Chamber}", request.Registry, request.Chamber);
+
+            await _hubContext.Clients.All.SendAsync("CasesUpdated", updatedCases);
+
+            return NoContent();
+        }
     }
 }
