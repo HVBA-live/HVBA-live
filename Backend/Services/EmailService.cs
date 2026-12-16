@@ -23,23 +23,30 @@ public class EmailService : IEmailService
 
     public async Task SendEmailAsync(string toEmail, string subject, string body, CancellationToken ct = default)
     {
-        var smtpHost = _config["Smtp:Host"] ?? "smtp.gmail.com";
+        var smtpHost = _config["Smtp:Host"] ?? "smtp-relay.brevo.com";
         var smtpPort = int.Parse(_config["Smtp:Port"] ?? "587");
         var smtpUser = _config["Smtp:User"];
         var smtpPass = _config["Smtp:Pass"];
-        var fromEmail = _config["Smtp:FromEmail"] ?? "hvba82024@gmail.com";
-        var fromName = _config["Smtp:FromName"] ?? "HVBA Systeem";
+        var fromEmail = _config["Smtp:FromEmail"] ?? "testhvba@gmail.com";
+        var fromName = _config["Smtp:FromName"] ?? "HVBA Live";
 
         var message = new MimeMessage();
         message.From.Add(new MailboxAddress(fromName, fromEmail));
-        message.To.Add(new MailboxAddress("", toEmail));
+        message.To.Add(MailboxAddress.Parse(toEmail));
         message.Subject = subject;
         message.Body = new TextPart("plain") { Text = body };
 
         using var smtp = new SmtpClient();
+        smtp.Timeout = 15000;
 
-        // Port 587 gebruikt StartTLS
-        await smtp.ConnectAsync(smtpHost, smtpPort, SecureSocketOptions.StartTlsWhenAvailable, ct);
+        var socketOptions = smtpPort switch
+        {
+            465 => SecureSocketOptions.SslOnConnect,
+            587 => SecureSocketOptions.StartTls,
+            _ => SecureSocketOptions.StartTlsWhenAvailable
+        };
+
+        await smtp.ConnectAsync(smtpHost, smtpPort, socketOptions, ct);
 
         if (!string.IsNullOrWhiteSpace(smtpUser) && !string.IsNullOrWhiteSpace(smtpPass))
         {
