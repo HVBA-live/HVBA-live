@@ -16,7 +16,6 @@ namespace HVBA.Backend.Controllers
     {
         private readonly CourtDataStore _courtStore;
         private readonly CaseDataStore _caseStore;
-        private readonly IJusticeScheduleService _justiceService;
         private readonly IHubContext<CasesHub> _hubContext;
         private readonly ILogger<CourtsController> _logger;
         private readonly IJuridictionsService _juridictions;
@@ -24,14 +23,12 @@ namespace HVBA.Backend.Controllers
         public CourtsController(
             CourtDataStore courtStore,
             CaseDataStore caseStore,
-            IJusticeScheduleService justiceService,
             IHubContext<CasesHub> hubContext,
             ILogger<CourtsController> logger,
             IJuridictionsService juridictions)
         {
             _courtStore = courtStore;
             _caseStore = caseStore;
-            _justiceService = justiceService;
             _hubContext = hubContext;
             _logger = logger;
             _juridictions = juridictions;
@@ -61,14 +58,13 @@ namespace HVBA.Backend.Controllers
             CancellationToken ct = default)
         {
             var items = await _juridictions.GetJuridictionsAsync(search, lg ?? "nl", ct);
-            _logger.LogInformation("Opgehaalde juridicties: {Count} items -> {@Items}", items.Count, items);
+            _logger.LogInformation("Opgehaalde juridicties: {Count} items", items.Count);
             return Ok(items);
         }
 
         [HttpPost("juridictions")]
         public async Task<ActionResult> PostJuridictions(List<CourtDto> courts)
         {
-            // Behoud bestaande DataSource-keuzes ('crawl' of 'csv') van reeds geconfigureerde rechtbanken
             var existingSources = _courtStore.AllCourts.ToDictionary(
                 c => c.Id,
                 c => c.DataSource,
@@ -84,13 +80,10 @@ namespace HVBA.Backend.Controllers
 
             _courtStore.AllCourts = courts;
 
-            var cases = await _justiceService.GetCasesForDateAsync(DateTime.Today);
-            int syncedCount = UpsertCrawledCases(cases);
-
             await SendVisibleCasesAsync();
-            _logger.LogInformation("Rechtbanken bijgewerkt; {Count} gecrawlde zaken verwerkt", syncedCount);
+            _logger.LogInformation("Rechtbanken bijgewerkt ({Count} rechtbanken)", _courtStore.AllCourts.Count);
 
-            return Ok(new { count = syncedCount });
+            return Ok(new { count = _caseStore.Cases.Count });
         }
 
         [HttpPatch("{id}/source")]
@@ -150,70 +143,10 @@ namespace HVBA.Backend.Controllers
         [HttpPost("import")]
         public async Task<IActionResult> ImportNow()
         {
-            var cases = await _justiceService.GetCasesForDateAsync(DateTime.Today);
-            int syncedCount = UpsertCrawledCases(cases);
-
             await SendVisibleCasesAsync();
-            _logger.LogInformation("Manuele crawl via admin: {Count} zaken verwerkt", syncedCount);
+            _logger.LogInformation("Crawlen is uitgeschakeld; huidige {Count} zaken opnieuw verstuurd", _caseStore.Cases.Count);
 
-            return Ok(new { count = syncedCount });
-        }
-
-        private int UpsertCrawledCases(List<CaseDto> crawledCases)
-        {
-            if (crawledCases.Count == 0)
-                return 0;
-
-            // Sluit rechtbanken uit die door de admin op "csv" zijn gezet
-            var csvOnlyCourts = _courtStore.AllCourts
-                .Where(c => string.Equals(c.DataSource, "csv", StringComparison.OrdinalIgnoreCase))
-                .ToList();
-
-            int processed = 0;
-
-            lock (_caseStore.Cases)
-            {
-                int nextId = _caseStore.Cases.Count > 0 ? _caseStore.Cases.Max(c => c.Id) + 1 : 1;
-
-                foreach (var incoming in crawledCases)
-                {
-                    bool isCsvOnly = csvOnlyCourts.Any(c =>
-                        string.Equals(incoming.Registry, c.DisplayName, StringComparison.OrdinalIgnoreCase) ||
-                        incoming.Registry.StartsWith(c.Id + " ", StringComparison.OrdinalIgnoreCase) ||
-                        incoming.Registry.StartsWith(c.Id + "-", StringComparison.OrdinalIgnoreCase));
-
-                    if (isCsvOnly)
-                        continue;
-
-                    var existing = _caseStore.Cases.FirstOrDefault(c =>
-                        string.Equals(c.Registry, incoming.Registry, StringComparison.OrdinalIgnoreCase) &&
-                        string.Equals(c.CaseNumber, incoming.CaseNumber, StringComparison.OrdinalIgnoreCase) &&
-                        string.Equals(c.Date, incoming.Date, StringComparison.OrdinalIgnoreCase));
-
-                    if (existing is not null)
-                    {
-                        if (existing.Chamber != incoming.Chamber)
-                        {
-                            existing.SortOrder = 0;
-                        }
-
-                        existing.Hour = incoming.Hour;
-                        existing.Chamber = incoming.Chamber;
-                        existing.DeterminationCode = incoming.DeterminationCode;
-                    }
-                    else
-                    {
-                        incoming.Id = nextId++;
-                        _caseStore.Cases.Add(incoming);
-                    }
-
-                    processed++;
-                }
-
-                _caseStore.AssignSortOrders();
-            }
-
-            return processed;
+            return Ok(new { count = _caseStore.Cases.Count });
         }
 
         private async Task SendVisibleCasesAsync()

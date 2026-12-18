@@ -7,22 +7,20 @@ namespace HVBA.Backend.Services
 {
     public class JusticeImportService : BackgroundService
     {
-        private readonly IServiceScopeFactory _scopeFactory;
         private readonly CaseDataStore _dataStore;
         private readonly IWebHostEnvironment _environment;
-        private readonly IConfiguration _configuration;
         private readonly ILogger<JusticeImportService> _logger;
         private DateTime _lastImportDate = DateTime.MinValue;
 
-        // camelCase, zelfde als de JSON van de API
         private readonly JsonSerializerOptions _jsonOptions = new(JsonSerializerDefaults.Web) { WriteIndented = true };
 
-        public JusticeImportService(IServiceScopeFactory scopeFactory, CaseDataStore dataStore, IWebHostEnvironment environment, IConfiguration configuration, ILogger<JusticeImportService> logger)
+        public JusticeImportService(
+            CaseDataStore dataStore,
+            IWebHostEnvironment environment,
+            ILogger<JusticeImportService> logger)
         {
-            _scopeFactory = scopeFactory;
             _dataStore = dataStore;
             _environment = environment;
-            _configuration = configuration;
             _logger = logger;
         }
 
@@ -30,78 +28,44 @@ namespace HVBA.Backend.Services
         {
             while (!stoppingToken.IsCancellationRequested)
             {
-                // alleen importeren bij opstarten of als het een nieuwe dag is
                 if (_lastImportDate != DateTime.Today)
                 {
-                    await ImportTodayAsync();
+                    await LoadCasesFromJsonAsync();
                 }
 
-                // elk uur checken
                 await Task.Delay(TimeSpan.FromHours(1), stoppingToken);
             }
         }
 
-        private async Task ImportTodayAsync()
+        private async Task LoadCasesFromJsonAsync()
         {
-            // maximaal 1 poging per dag, ook als ze mislukt
             _lastImportDate = DateTime.Today;
 
-            // Backend/Data/dev-cases.json
-            var devCacheFile = Path.Combine(_environment.ContentRootPath, "Data", "dev-cases.json");
-
-            // alleen in Development, en alleen als UseDevCache op true staat
-            var useDevCache = _environment.IsDevelopment() && _configuration.GetValue("JusticeImport:UseDevCache", false);
+            var casesFile = Path.Combine(_environment.ContentRootPath, "Data", "dev-cases.json");
 
             try
             {
-                if (useDevCache)
+                if (!File.Exists(casesFile))
                 {
-                    if (File.Exists(devCacheFile))
-                    {
-                        // zaken uit het bestand, geen request naar Justitie
-                        var json = await File.ReadAllTextAsync(devCacheFile);
-                        var cachedCases = JsonSerializer.Deserialize<List<CaseDto>>(json, _jsonOptions) ?? [];
-
-                        var today = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-                        foreach (var caseItem in cachedCases)
-                        {
-                            caseItem.Date = today;
-                        }
-
-                        ReplaceCases(cachedCases);
-                        _logger.LogInformation("Development: {Count} zaken geladen uit {File}, geen request naar Justitie", cachedCases.Count, devCacheFile);
-                    }
-                    else
-                    {
-                        // geen bestand: ook niets ophalen, de testdata blijft staan
-                        _logger.LogWarning("Development: {File} bestaat nog niet. Zet JusticeImport:UseDevCache op false om 1 keer echte data op te halen", devCacheFile);
-                    }
+                    _logger.LogWarning("Bestand {File} niet gevonden. De standaard testdata uit CaseDataStore blijft staan.", casesFile);
+                    return;
                 }
-                else
+
+                var json = await File.ReadAllTextAsync(casesFile);
+                var cachedCases = JsonSerializer.Deserialize<List<CaseDto>>(json, _jsonOptions) ?? [];
+
+                var today = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+                foreach (var caseItem in cachedCases)
                 {
-                    using var scope = _scopeFactory.CreateScope();
-                    var justiceService = scope.ServiceProvider.GetRequiredService<IJusticeScheduleService>();
-
-                    var cases = await justiceService.GetCasesForDateAsync(DateTime.Today);
-
-                    if (cases.Count > 0)
-                    {
-                        ReplaceCases(cases);
-
-                        // Development: bewaren, zodat je daarna met UseDevCache = true verder kan
-                        if (_environment.IsDevelopment())
-                        {
-                            await File.WriteAllTextAsync(devCacheFile, JsonSerializer.Serialize(cases, _jsonOptions));
-                            _logger.LogInformation("Development: zaken bewaard in {File}", devCacheFile);
-                        }
-                    }
-
-                    _logger.LogInformation("{Count} zaken opgehaald van Justitie en in de CaseDataStore gezet", cases.Count);
+                    caseItem.Date = today;
                 }
+
+                ReplaceCases(cachedCases);
+                _logger.LogInformation("{Count} zaken geladen uit {File}.", cachedCases.Count, casesFile);
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Import van de zaken mislukt");
+                _logger.LogError(ex, "Laden van de zaken uit {File} mislukt.", casesFile);
             }
         }
 
